@@ -72,12 +72,13 @@ def fazer_logo():
     por(gema, [(0, (40, 0, 4)), (.5, (186, 18, 30)), (.8, (255, 96, 84)), (1, (255, 236, 220))], 12, 6)
 
     # nome
-    f = ImageFont.truetype(FONTES + "OLDENGL.TTF", 470)
+    f = ImageFont.truetype(FONTES + "OLDENGL.TTF", 400)
     txt, d = novo()
-    x = 372
-    for letra in "Tibia":
-        d.text((x, 14), letra, font=f, fill=255)
-        x += d.textlength(letra, font=f) + 6
+    nome = "Kaleria"
+    x = 985 - (sum(d.textlength(c, font=f) + 4 for c in nome) - 4) / 2
+    for letra in nome:
+        d.text((x, 452), letra, font=f, fill=255, anchor="ls")
+        x += d.textlength(letra, font=f) + 4
     brilho = chapado(txt.filter(ImageFilter.GaussianBlur(34)), (255, 150, 40), .55)
     logo.alpha_composite(brilho)
     logo.alpha_composite(chapado(ImageChops.offset(contorno(txt, 26), 6, 12), (0, 0, 0), .75))
@@ -237,14 +238,14 @@ def main():
             b.save(os.path.join(saida, f"{nome}_{e}.png"))
     botao_lateral("Chamar amigos", "pedra").save(os.path.join(saida, "lateral_fechado.png"))
     botao_lateral("Mundo aberto", "ouro").save(os.path.join(saida, "lateral_aberto.png"))
-    # icone: o T do logo em um escudo escuro
+    # icone: o K do logo em um escudo escuro
     ic = Image.new("RGBA", (256, 256))
     d = ImageDraw.Draw(ic)
     d.rounded_rectangle((6, 6, 250, 250), 40, fill=(22, 26, 35, 255), outline=(201, 152, 62, 255), width=9)
     m = Image.new("L", (256, 256))
-    ImageDraw.Draw(m).text((128, 130), "T", font=ImageFont.truetype(FONTES + "OLDENGL.TTF", 215), fill=255, anchor="mm")
+    ImageDraw.Draw(m).text((128, 130), "K", font=ImageFont.truetype(FONTES + "OLDENGL.TTF", 215), fill=255, anchor="mm")
     ic.alpha_composite(metal(m, OURO, 9, 1.1))
-    ic.save(os.path.join(AQUI, "Tibia HostServer.ico"), sizes=[(16, 16), (32, 32), (48, 48), (256, 256)])
+    ic.save(os.path.join(AQUI, "Kaleria HostServer.ico"), sizes=[(16, 16), (32, 32), (48, 48), (256, 256)])
     # imagens do instalador
     for arq, w, h in (("lateral.bmp", 328, 628), ("canto.bmp", 110, 110)):
         fundo = Image.new("RGB", (w, h), TITULO)

@@ -1,7 +1,7 @@
-﻿TIBIA HOSTSERVER - protótipo
+﻿KALERIA HOSTSERVER - protótipo
 
 JOGAR
-Abra "Tibia HostServer.exe".
+Abra "Kaleria HostServer.exe".
   Meus mundos        abre ou cria um mundo neste PC
   Jogar com amigos   mostra os mundos abertos na rede e os que você já visitou
 
@@ -25,8 +25,9 @@ jogador.json         sua identidade. Não mande para ninguém
 visitados.json       lista dos mundos onde você jogou
 servidor\config.lua  taxas de XP, skill e loot
 
-Se for copiar para outro PC, use um caminho curto, como C:\TibiaHost.
+Se for copiar para outro PC, use um caminho curto, como C:\Kaleria.
 Só jogue com quem você confia: dá para alterar a cópia de um personagem antes de levar.
 
 Servidor: Canary 3.2.0 (GPL-2.0). Cliente: OTClient 4.2 (MIT). Banco: MySQL 8.0 (GPL-2.0).
-Gráficos, sons e a marca Tibia são da CipSoft. Uso pessoal, não distribua publicamente.
+Os gráficos do jogo são da CipSoft, dona da marca Tibia. Este projeto não tem ligação com ela.
+Uso pessoal: não distribua o instalador publicamente.

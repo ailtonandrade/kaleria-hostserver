@@ -68,7 +68,7 @@ if ENABLE_SERVERS then
     }
 end
 
-g_app.setName("Tibia HostServer");
+g_app.setName("Kaleria HostServer");
 g_app.setCompactName("otclient");
 g_app.setOrganizationName("otcr");
 

@@ -1,4 +1,4 @@
-"""Nucleo do Tibia HostServer: mundos salvos, codigo de convite, login e copia de personagens."""
+"""Nucleo do Kaleria HostServer: mundos salvos, codigo de convite, login e copia de personagens."""
 import base64
 import ctypes
 import hashlib
@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
 PORTA_BANCO, PORTA_LOGIN, PORTA_JOGO, PORTA_BUSCA = 3399, 8088, 7172, 8089
-PERGUNTA = b"TIBIA-HOSTSERVER?1"
+PERGUNTA = b"KALERIA?1"
 VOCACOES = ["None", "Sorcerer", "Druid", "Paladin", "Knight",
             "Master Sorcerer", "Elder Druid", "Royal Paladin", "Elite Knight"]
 NOME_OK = re.compile(r"[A-Za-z][A-Za-z' ]{1,27}")
@@ -65,7 +65,7 @@ def raiz_curta():
         if not os.path.exists(letra + ":\\"):
             subprocess.run(["subst", letra + ":", RAIZ], check=True, creationflags=SEM_JANELA)
             return letra + ":\\"
-    raise Erro("Não achei letra de unidade livre. Mova a pasta para um caminho curto, como C:\\TibiaHost.")
+    raise Erro("Não achei letra de unidade livre. Mova a pasta para um caminho curto, como C:\\Kaleria.")
 
 
 def mysql_dir():
@@ -537,7 +537,7 @@ def ficha_mundo(nome):
 
 def rede_liberada():
     """So consulta se a permissao criada pelo botao Liberar no Windows existe."""
-    return subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", "name=Tibia HostServer"],
+    return subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", "name=Kaleria HostServer"],
                           creationflags=SEM_JANELA, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL).returncode == 0
 
 

@@ -6,7 +6,7 @@
 !/.gitattributes
 !/LEIA-ME.txt
 !/nucleo.py
-!/tibia_hostserver.py
+!/kaleria.py
 !/ferramentas/
 !/instalador/
 /instalador/*.bmp
@@ -20,6 +20,10 @@
 !/cliente/modules/client/
 /cliente/modules/client/*
 !/cliente/modules/client/client.otmod
+!/cliente/modules/client/client.lua
+!/cliente/modules/client_locales/
+/cliente/modules/client_locales/*
+!/cliente/modules/client_locales/locales.lua
 !/cliente/modules/client_background/
 /cliente/modules/client_background/*
 !/cliente/modules/client_background/background.otui

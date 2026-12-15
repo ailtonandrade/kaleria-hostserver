@@ -1,7 +1,7 @@
 Module
   name: client_hostserver
-  description: Tela inicial do Tibia HostServer
-  author: Tibia HostServer
+  description: Tela inicial do Kaleria HostServer
+  author: Kaleria HostServer
   sandboxed: true
   scripts: [ hostserver ]
   dependencies: [ client_entergame ]

@@ -1,4 +1,4 @@
-// Abre o jogo (runtime\python + tibia_hostserver.py) sem janela preta.
+// Abre o jogo (runtime\python + kaleria.py) sem janela preta.
 // Com "--liberar" cria a permissao no firewall, so para a rede local. O Windows pede confirmacao antes.
 // Com "--bloquear" desfaz. "--desinstalar" so pede a confirmacao se a permissao existir.
 using System;
@@ -8,14 +8,14 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Tibia HostServer")]
-[assembly: AssemblyProduct("Tibia HostServer")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyTitle("Kaleria HostServer")]
+[assembly: AssemblyProduct("Kaleria HostServer")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 static class Programa
 {
-    const string Nome = "Tibia HostServer";
+    const string Nome = "Kaleria HostServer";
 
     static int Netsh(string args)
     {
@@ -54,7 +54,7 @@ static class Programa
 
         string pasta = AppDomain.CurrentDomain.BaseDirectory;
         string python = Path.Combine(pasta, "runtime", "python", "pythonw.exe");
-        string jogo = Path.Combine(pasta, "tibia_hostserver.py");
+        string jogo = Path.Combine(pasta, "kaleria.py");
         if (!File.Exists(python) || !File.Exists(jogo))
         {
             MessageBox.Show("Faltam arquivos do jogo.\n\nSe você abriu de dentro do .zip, extraia tudo primeiro.", Nome,

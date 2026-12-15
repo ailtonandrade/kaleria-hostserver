@@ -1,5 +1,5 @@
--- Tela inicial do Tibia HostServer. Uma decisao por tela, como no Minecraft.
--- Conversa com o programa escondido (tibia_hostserver.py), que liga o servidor e copia personagens.
+-- Tela inicial do Kaleria HostServer. Uma decisao por tela, como no Minecraft.
+-- Conversa com o programa escondido (kaleria.py), que liga o servidor e copia personagens.
 local janela, botao, convidar, porta, token, evento, mostrarOriginal, sairOriginal, listaOriginal, entrando, fotografia, visita, aqui
 local tela, telaAntes, vocacao, pedido = 'menu', 'menu', 4, 0
 local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {} }, false
@@ -202,7 +202,7 @@ local function atualizar(e)
     desenharConvidar()
     -- Dentro do jogo so a janela Chamar amigos interessa
     if g_game.isOnline() then
-        if e.erroId ~= antes.erroId then displayErrorBox('Tibia HostServer', latin(e.erro)) end
+        if e.erroId ~= antes.erroId then displayErrorBox('Kaleria HostServer', latin(e.erro)) end
         return
     end
     w('status'):setText(latin(e.status))
@@ -213,7 +213,7 @@ local function atualizar(e)
     if e.ocupado and tela ~= 'espera' then return ir('espera') end
     if e.erroId ~= antes.erroId then
         ir(tela == 'espera' and telaAntes or tela)
-        displayErrorBox('Tibia HostServer', latin(e.erro))
+        displayErrorBox('Kaleria HostServer', latin(e.erro))
     elseif e.pedeId ~= antes.pedeId then
         visita = e.pede.id
         w('avisoSenha'):setText(e.pede.aviso == 'Senha errada.' and 'Senha errada. Tente de novo:' or 'Senha')
@@ -306,7 +306,7 @@ function init()
     if not porta then
         -- Abriram o executavel direto: chama o programa principal, que abre o jogo do jeito certo
         local raiz = g_resources.getWorkDir() .. '../'
-        g_platform.spawnProcess(raiz .. 'runtime/python/pythonw.exe', { '-I', '-X', 'utf8', raiz .. 'tibia_hostserver.py' })
+        g_platform.spawnProcess(raiz .. 'runtime/python/pythonw.exe', { '-I', '-X', 'utf8', raiz .. 'kaleria.py' })
         scheduleEvent(function() g_app.exit() end, 500)
         return
     end
@@ -358,6 +358,15 @@ function init()
     end
     connect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
     enviar('estado')
+
+    -- Trocar o idioma recarrega os modulos com o jogo aberto, e o cliente mostraria o login padrao
+    if g_app.isRunning() and not g_game.isOnline() then
+        scheduleEvent(function()
+            if not janela or g_game.isOnline() then return end
+            EnterGame.hide()
+            mostrar()
+        end, 200)
+    end
 end
 
 function terminate()

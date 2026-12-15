@@ -226,7 +226,7 @@ class Agente:
     def liberar(self, d):
         """Quem decide e a pessoa: o Windows pergunta antes de deixar."""
         def f():
-            ctypes.windll.shell32.ShellExecuteW(None, "runas", os.path.join(n.RAIZ, "Tibia HostServer.exe"), "--liberar", None, 1)
+            ctypes.windll.shell32.ShellExecuteW(None, "runas", os.path.join(n.RAIZ, "Kaleria HostServer.exe"), "--liberar", None, 1)
             for _ in range(20):
                 self.rede = n.rede_liberada()
                 if self.rede:
@@ -279,7 +279,7 @@ class Agente:
 
 def main():
     # O instalador olha esta marca para nao mexer nos arquivos com o jogo aberto
-    main.marca = ctypes.windll.kernel32.CreateMutexW(None, False, "TibiaHostServerAberto")
+    main.marca = ctypes.windll.kernel32.CreateMutexW(None, False, "KaleriaAberto")
     a = Agente()
     n.abrir_jogo(a.servir(), a.token).wait()
     while a.ocupado:
