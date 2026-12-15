@@ -1,0 +1,938 @@
+HS_meusmundos < UIButton
+  size: 400 46
+  image-source: /images/hostserver/meusmundos_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/meusmundos_hover
+
+  $disabled:
+    image-source: /images/hostserver/meusmundos_off
+
+HS_amigos < UIButton
+  size: 400 46
+  image-source: /images/hostserver/amigos_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/amigos_hover
+
+  $on:
+    image-source: /images/hostserver/amigos_ativo
+
+  $disabled:
+    image-source: /images/hostserver/amigos_off
+
+HS_sair < UIButton
+  size: 400 46
+  image-source: /images/hostserver/sair_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/sair_hover
+
+  $on:
+    image-source: /images/hostserver/sair_ativo
+
+  $disabled:
+    image-source: /images/hostserver/sair_off
+
+HS_voltarmundo < UIButton
+  size: 400 46
+  image-source: /images/hostserver/voltarmundo_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/voltarmundo_hover
+
+  $disabled:
+    image-source: /images/hostserver/voltarmundo_off
+
+HS_fecharmundo < UIButton
+  size: 400 46
+  image-source: /images/hostserver/fecharmundo_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/fecharmundo_hover
+
+  $on:
+    image-source: /images/hostserver/fecharmundo_ativo
+
+  $disabled:
+    image-source: /images/hostserver/fecharmundo_off
+
+HS_convidar < UIButton
+  size: 400 46
+  image-source: /images/hostserver/convidar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/convidar_hover
+
+  $on:
+    image-source: /images/hostserver/convidar_ativo
+
+  $disabled:
+    image-source: /images/hostserver/convidar_off
+
+HS_voltar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/voltar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/voltar_hover
+
+  $on:
+    image-source: /images/hostserver/voltar_ativo
+
+  $disabled:
+    image-source: /images/hostserver/voltar_off
+
+HS_novo < UIButton
+  size: 130 36
+  image-source: /images/hostserver/novo_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/novo_hover
+
+  $on:
+    image-source: /images/hostserver/novo_ativo
+
+  $disabled:
+    image-source: /images/hostserver/novo_off
+
+HS_jogar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/jogar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/jogar_hover
+
+  $disabled:
+    image-source: /images/hostserver/jogar_off
+
+HS_criar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/criar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/criar_hover
+
+  $disabled:
+    image-source: /images/hostserver/criar_off
+
+HS_entrar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/entrar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/entrar_hover
+
+  $disabled:
+    image-source: /images/hostserver/entrar_off
+
+HS_colar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/colar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/colar_hover
+
+  $on:
+    image-source: /images/hostserver/colar_ativo
+
+  $disabled:
+    image-source: /images/hostserver/colar_off
+
+HS_voc4 < UIButton
+  size: 204 34
+  image-source: /images/hostserver/voc4_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/voc4_hover
+
+  $on:
+    image-source: /images/hostserver/voc4_ativo
+
+  $disabled:
+    image-source: /images/hostserver/voc4_off
+
+HS_voc3 < UIButton
+  size: 204 34
+  image-source: /images/hostserver/voc3_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/voc3_hover
+
+  $on:
+    image-source: /images/hostserver/voc3_ativo
+
+  $disabled:
+    image-source: /images/hostserver/voc3_off
+
+HS_voc1 < UIButton
+  size: 204 34
+  image-source: /images/hostserver/voc1_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/voc1_hover
+
+  $on:
+    image-source: /images/hostserver/voc1_ativo
+
+  $disabled:
+    image-source: /images/hostserver/voc1_off
+
+HS_voc2 < UIButton
+  size: 204 34
+  image-source: /images/hostserver/voc2_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/voc2_hover
+
+  $on:
+    image-source: /images/hostserver/voc2_ativo
+
+  $disabled:
+    image-source: /images/hostserver/voc2_off
+
+HS_codigo < UIButton
+  size: 130 36
+  image-source: /images/hostserver/codigo_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/codigo_hover
+
+  $on:
+    image-source: /images/hostserver/codigo_ativo
+
+  $disabled:
+    image-source: /images/hostserver/codigo_off
+
+HS_abrir < UIButton
+  size: 130 36
+  image-source: /images/hostserver/abrir_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/abrir_hover
+
+  $disabled:
+    image-source: /images/hostserver/abrir_off
+
+HS_parar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/parar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/parar_hover
+
+  $on:
+    image-source: /images/hostserver/parar_ativo
+
+  $disabled:
+    image-source: /images/hostserver/parar_off
+
+HS_copiar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/copiar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/copiar_hover
+
+  $disabled:
+    image-source: /images/hostserver/copiar_off
+
+HS_liberar < UIButton
+  size: 420 36
+  image-source: /images/hostserver/liberar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/liberar_hover
+
+  $disabled:
+    image-source: /images/hostserver/liberar_off
+
+HSPainel_amigos < UIWidget
+  size: 584 324
+  image-source: /images/hostserver/painel_amigos
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSPainel_senha < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_senha
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSPainel_mundos < UIWidget
+  size: 584 324
+  image-source: /images/hostserver/painel_mundos
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSPainel_novomundo < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_novomundo
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSPainel_codigo < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_codigo
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSPainel_personagens < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_personagens
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSPainel_novopersonagem < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_novopersonagem
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSPainel_espera < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_espera
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSTexto < UILabel
+  font: hostserver-media
+  color: #dfe3ec
+  text-auto-resize: true
+  phantom: true
+
+HSCampo < TextEdit
+  height: 34
+  font: hostserver-grande
+  color: #ffffff
+  padding-left: 10
+  padding-top: 5
+
+HSLista < TextList
+  background-color: #12151d
+  border-color: #3a4358
+  padding: 2
+
+HSItem < UIWidget
+  height: 34
+  focusable: true
+  background-color: #00000000
+
+  $hover !focus:
+    background-color: #ffffff0c
+
+  $focus:
+    background-color: #c9983e44
+
+  HSTexto
+    id: nome
+    font: hostserver-media
+    color: #ffffff
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 12
+
+  HSTexto
+    id: detalhe
+    font: hostserver-media
+    color: #aab3c6
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 12
+
+HSMundo < UIWidget
+  height: 62
+  focusable: true
+  background-color: #00000000
+
+  $hover !focus:
+    background-color: #ffffff0c
+
+  $focus:
+    background-color: #c9983e44
+
+  UIWidget
+    id: borda
+    size: 94 54
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    background-color: #0a0c12
+    border-width: 1
+    border-color: #5a6684
+    phantom: true
+
+    UIWidget
+      id: foto
+      anchors.fill: parent
+      margin: 1
+      phantom: true
+
+    UILabel
+      id: semfoto
+      anchors.fill: parent
+      font: hostserver-grande
+      text: ?
+      text-align: center
+      color: #5a6684
+      phantom: true
+
+  UILabel
+    id: nome
+    font: hostserver-grande
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+    anchors.left: borda.right
+    anchors.top: parent.top
+    margin-left: 12
+    margin-top: 9
+
+  HSTexto
+    id: detalhe
+    color: #aab3c6
+    anchors.left: borda.right
+    anchors.bottom: parent.bottom
+    margin-left: 12
+    margin-bottom: 10
+
+  HSTexto
+    id: estado
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 12
+    margin-top: 13
+
+  HSTexto
+    id: extra
+    color: #aab3c6
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 12
+    margin-bottom: 10
+
+HSConvidar < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_convidar
+  focusable: true
+  anchors.centerIn: parent
+
+  HSTexto
+    id: frase
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 68
+
+  HSTexto
+    id: rotulo
+    color: #aab3c6
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 122
+
+  HSCampo
+    id: senha
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 142
+    width: 250
+    max-length: 28
+
+  HSTexto
+    id: rotuloMaximo
+    color: #aab3c6
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 302
+    margin-top: 122
+    text: Máximo de jogadores
+
+  HSCampo
+    id: maximo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 302
+    margin-top: 142
+    width: 150
+    max-length: 3
+
+  HSTexto
+    id: dica
+    color: #aab3c6
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 302
+    margin-top: 184
+    text: Vazio = sem limite
+
+  UILabel
+    id: codigo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 144
+    size: 420 26
+    font: hostserver-grande
+    color: #e8bc62
+
+  HS_liberar
+    id: liberar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 200
+
+  HS_voltar
+    id: fechar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 264
+
+  HS_parar
+    id: parar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 177
+    margin-top: 264
+
+  HS_abrir
+    id: abrir
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 322
+    margin-top: 264
+
+  HS_copiar
+    id: copiar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 322
+    margin-top: 264
+
+
+UIWidget
+  id: hostServer
+  size: 600 530
+  anchors.centerIn: parent
+  focusable: true
+
+  UIWidget
+    id: logo
+    image-source: /images/hostserver/logo
+    size: 533 190
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    phantom: true
+
+  UIWidget
+    id: menu
+    size: 400 300
+    anchors.top: logo.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 26
+
+    HS_meusmundos
+      id: meusmundos
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 0
+
+    HS_amigos
+      id: amigos
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 56
+
+    HS_sair
+      id: sair
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 112
+
+    HS_voltarmundo
+      id: voltarmundo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 0
+
+    HS_convidar
+      id: convidar
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 56
+
+    HS_fecharmundo
+      id: fecharmundo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 112
+
+  HSPainel_mundos
+    id: painel_mundos
+
+    HSLista
+      id: listaMundos
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 58
+      size: 504 196
+      vertical-scrollbar: listaMundosBarra
+
+    VerticalScrollBar
+      id: listaMundosBarra
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 538
+      margin-top: 58
+      height: 196
+      step: 62
+      pixels-scroll: true
+
+    HSTexto
+      id: mundosVazio
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 140
+      size: 584 40
+      text-auto-resize: false
+      text-align: center
+      color: #aab3c6
+
+    HS_voltar
+      id: voltar1
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 264
+
+    HS_novo
+      id: novoMundo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 227
+      margin-top: 264
+
+    HS_jogar
+      id: jogarMundo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 422
+      margin-top: 264
+
+  HSPainel_amigos
+    id: painel_amigos
+
+    HSLista
+      id: listaAmigos
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 58
+      size: 504 196
+      vertical-scrollbar: listaAmigosBarra
+
+    VerticalScrollBar
+      id: listaAmigosBarra
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 538
+      margin-top: 58
+      height: 196
+      step: 62
+      pixels-scroll: true
+
+    HSTexto
+      id: amigosVazio
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 140
+      size: 584 40
+      text-auto-resize: false
+      text-align: center
+      color: #aab3c6
+
+    HS_voltar
+      id: voltar6
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 264
+
+    HS_codigo
+      id: comcodigo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 227
+      margin-top: 264
+
+    HS_entrar
+      id: entrarAmigo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 422
+      margin-top: 264
+
+  HSPainel_senha
+    id: painel_senha
+
+    HSTexto
+      id: avisoSenha
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 100
+      text: Senha
+
+    HSCampo
+      id: campoSenha
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 120
+      width: 420
+      max-length: 28
+
+    HS_voltar
+      id: voltar7
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 264
+
+    HS_entrar
+      id: entrarSenha
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 322
+      margin-top: 264
+
+  HSPainel_novomundo
+    id: painel_novomundo
+
+    HSTexto
+      id: t1
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 100
+      text: Nome do mundo
+
+    HSCampo
+      id: nomeMundo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 120
+      width: 420
+      max-length: 28
+
+    HS_voltar
+      id: voltar2
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 264
+
+    HS_criar
+      id: criarMundo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 322
+      margin-top: 264
+
+  HSPainel_codigo
+    id: painel_codigo
+
+    HSTexto
+      id: t2
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 100
+      text: Código do convite
+
+    HSCampo
+      id: campoCodigo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 120
+      width: 420
+      max-length: 24
+
+    HS_voltar
+      id: voltar3
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 264
+
+    HS_colar
+      id: colar
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 177
+      margin-top: 264
+
+    HS_entrar
+      id: entrarCodigo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 322
+      margin-top: 264
+
+  HSPainel_personagens
+    id: painel_personagens
+
+    HSLista
+      id: listaPersonagens
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 60
+      size: 404 190
+      vertical-scrollbar: listaPersonagensBarra
+
+    VerticalScrollBar
+      id: listaPersonagensBarra
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 438
+      margin-top: 60
+      height: 190
+      step: 34
+      pixels-scroll: true
+
+    HS_voltar
+      id: voltar4
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 264
+
+    HS_novo
+      id: novoPersonagem
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 177
+      margin-top: 264
+
+    HS_jogar
+      id: jogarPersonagem
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 322
+      margin-top: 264
+
+  HSPainel_novopersonagem
+    id: painel_novopersonagem
+
+    HSTexto
+      id: t3
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 66
+      text: Nome
+
+    HSCampo
+      id: nomePersonagem
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 84
+      width: 420
+      max-length: 28
+
+    HSTexto
+      id: t4
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 134
+      text: Vocação
+
+    HS_voc4
+      id: voc4
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 152
+
+    HS_voc3
+      id: voc3
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 248
+      margin-top: 152
+
+    HS_voc1
+      id: voc1
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 192
+
+    HS_voc2
+      id: voc2
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 248
+      margin-top: 192
+
+    HS_voltar
+      id: voltar5
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 264
+
+    HS_jogar
+      id: criarPersonagem
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 322
+      margin-top: 264
+
+  HSPainel_espera
+    id: painel_espera
+
+    UILabel
+      id: status
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 150
+      size: 420 24
+      font: hostserver-grande
+      color: #e8bc62
+      text-align: center

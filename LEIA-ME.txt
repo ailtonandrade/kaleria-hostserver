@@ -1,0 +1,32 @@
+﻿TIBIA HOSTSERVER - protótipo
+
+JOGAR
+Abra "Tibia HostServer.exe".
+  Meus mundos        abre ou cria um mundo neste PC
+  Jogar com amigos   mostra os mundos abertos na rede e os que você já visitou
+
+CHAMAR AMIGOS
+1. Entre no seu mundo e clique em "Chamar amigos", no menu lateral, embaixo do Store.
+2. Ponha uma senha e um máximo de jogadores, se quiser, e clique em Abrir.
+   O máximo conta com você, e a sua vaga fica sempre guardada. Para mudar: Parar, e Abrir de novo.
+3. Só na primeira vez: clique em "Liberar no Windows" e aceite o aviso.
+Seu amigo clica em "Jogar com amigos" e escolhe seu mundo. Se não aparecer, mande o código.
+Até você fazer isso, o mundo é só seu. Fechar o jogo salva e fecha o mundo.
+Quem já jogou no seu mundo entra de novo sem a senha, quando ele estiver aberto.
+
+LEVAR SEU PERSONAGEM
+Ao fechar um mundo seu, seus personagens ficam guardados. Ao entrar em outro mundo,
+eles aparecem na lista. Vai uma cópia; o original fica onde está.
+
+PASTAS
+mundos\              seus mundos (faça backup com o jogo fechado)
+personagens\         cópias dos seus personagens
+jogador.json         sua identidade. Não mande para ninguém
+visitados.json       lista dos mundos onde você jogou
+servidor\config.lua  taxas de XP, skill e loot
+
+Se for copiar para outro PC, use um caminho curto, como C:\TibiaHost.
+Só jogue com quem você confia: dá para alterar a cópia de um personagem antes de levar.
+
+Servidor: Canary 3.2.0 (GPL-2.0). Cliente: OTClient 4.2 (MIT). Banco: MySQL 8.0 (GPL-2.0).
+Gráficos, sons e a marca Tibia são da CipSoft. Uso pessoal, não distribua publicamente.

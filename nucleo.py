@@ -1,0 +1,750 @@
+"""Nucleo do Tibia HostServer: mundos salvos, codigo de convite, login e copia de personagens."""
+import base64
+import ctypes
+import hashlib
+import hmac
+import ipaddress
+import json
+import os
+import re
+import secrets
+import select
+import shutil
+import socket
+import string
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+RAIZ = os.path.dirname(os.path.abspath(__file__))
+SEM_JANELA = 0x08000000
+PORTA_BANCO, PORTA_LOGIN, PORTA_JOGO, PORTA_BUSCA = 3399, 8088, 7172, 8089
+PERGUNTA = b"TIBIA-HOSTSERVER?1"
+VOCACOES = ["None", "Sorcerer", "Druid", "Paladin", "Knight",
+            "Master Sorcerer", "Elder Druid", "Royal Paladin", "Elite Knight"]
+NOME_OK = re.compile(r"[A-Za-z][A-Za-z' ]{1,27}")
+LIMITE_PEDIDO = 20_000_000
+
+# Tabelas copiadas junto com o personagem, e a coluna que aponta para ele.
+# Ficam de fora casas, guilds, mortes causadas a outros jogadores e hirelings, que so existem no mundo de origem.
+TABELAS = {
+    "player_items": "player_id", "player_depotitems": "player_id", "player_inboxitems": "player_id",
+    "player_rewards": "player_id", "player_stash": "player_id", "player_spells": "player_id",
+    "player_storage": "player_id", "player_charms": "player_guid", "player_bosstiary": "player_id",
+    "player_prey": "player_id", "player_taskhunt": "player_id", "player_wheeldata": "player_id",
+    "player_deaths": "player_id",
+}
+
+
+class Erro(Exception):
+    """Erro com mensagem pronta para mostrar ao jogador."""
+
+
+# ---------------------------------------------------------------- utilidades
+
+def ouvindo(porta):
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", porta)) == 0
+
+
+def raiz_curta():
+    """O Windows limita caminhos a 260 letras; em pastas longas usamos uma letra de unidade virtual."""
+    if len(RAIZ) < 100:
+        return RAIZ
+    r = subprocess.run(["subst"], capture_output=True, text=True, errors="replace", creationflags=SEM_JANELA)
+    for linha in r.stdout.splitlines():
+        unidade, _, alvo = linha.partition("\\: => ")
+        if alvo.strip().rstrip("\\").lower() == RAIZ.lower():
+            return unidade.strip() + "\\"
+    for letra in "TUVWX":
+        if not os.path.exists(letra + ":\\"):
+            subprocess.run(["subst", letra + ":", RAIZ], check=True, creationflags=SEM_JANELA)
+            return letra + ":\\"
+    raise Erro("Não achei letra de unidade livre. Mova a pasta para um caminho curto, como C:\\TibiaHost.")
+
+
+def mysql_dir():
+    for d in (os.path.join(RAIZ, "runtime", "mysql"), r"C:\Program Files\MySQL\MySQL Server 8.0"):
+        if os.path.exists(os.path.join(d, "bin", "mysqld.exe")):
+            return d
+    raise Erro("Este PC não tem os arquivos do banco, então ele só pode entrar no mundo dos outros.")
+
+
+def ips_locais():
+    # So redes particulares: programas de banco e VPN criam adaptadores com endereco de internet
+    ips = [i for i in socket.gethostbyname_ex(socket.gethostname())[2]
+           if ipaddress.ip_address(i).is_private and not i.startswith(("127.", "169.254."))]
+    # Redes de casa primeiro; VPN e rede de empresa costumam ser 10.x
+    return sorted(set(ips), key=lambda i: (not i.startswith("192.168."), i)) or ["127.0.0.1"]
+
+
+def fazer_codigo(ip, segredo):
+    t = base64.b32encode(socket.inet_aton(ip) + segredo).decode()
+    return "-".join(t[i:i + 4] for i in range(0, 16, 4))
+
+
+def ler_codigo(codigo):
+    t = re.sub(r"[^A-Z2-7]", "", codigo.upper())
+    if len(t) != 16:
+        raise Erro("Código inválido. Ele tem 16 letras e números, como ABCD-EFGH-IJKL-MNOP.")
+    b = base64.b32decode(t)
+    return socket.inet_ntoa(b[:4]), b[4:]
+
+
+def ajustar_login(texto):
+    t = texto.strip().lower()
+    t = t if "@" in t else t + "@local"
+    if not re.fullmatch(r"[a-z0-9._-]{2,40}@[a-z0-9.-]{2,40}", t):
+        raise Erro("Login inválido. Use só letras e números, sem espaço.")
+    return t
+
+
+class PrecisaSenha(Erro):
+    pass
+
+
+class Cheio(Erro):
+    pass
+
+
+# ---------------------------------------------------------------- banco
+
+class Banco:
+    def __init__(self, pasta):
+        self.pasta = pasta
+        self.proc = None
+        arq = os.path.join(pasta, "senha.txt")
+        self.senha = open(arq).read().strip() if os.path.exists(arq) else ""
+
+    def _cliente(self, exe, *args, entrada="", usuario="otserv", senha=None):
+        return subprocess.run(
+            [os.path.join(mysql_dir(), "bin", exe), "--no-defaults", "--host=127.0.0.1", f"--port={PORTA_BANCO}",
+             "--user=" + usuario, *args],
+            input=entrada, capture_output=True, text=True, encoding="utf-8", timeout=120,
+            env={**os.environ, "MYSQL_PWD": self.senha if senha is None else senha}, creationflags=SEM_JANELA)
+
+    def sql(self, q):
+        r = self._cliente("mysql.exe", "-N", "-B", "--default-character-set=utf8mb4", "otserv", entrada=q)
+        if r.returncode:
+            raise RuntimeError(r.stderr.strip())
+        return [linha.split("\t") for linha in r.stdout.splitlines()]
+
+    def ligar(self):
+        if ouvindo(PORTA_BANCO):
+            raise Erro("Já existe um mundo aberto neste PC.")
+        curta = raiz_curta()
+        dados = os.path.join(curta, os.path.relpath(self.pasta, RAIZ), "banco")
+        base = mysql_dir()
+        if base.startswith(RAIZ):
+            base = os.path.join(curta, os.path.relpath(base, RAIZ))
+        cmd = [os.path.join(base, "bin", "mysqld.exe"), "--no-defaults", "--basedir=" + base, "--datadir=" + dados,
+               f"--port={PORTA_BANCO}", "--bind-address=127.0.0.1", "--mysqlx=0", "--skip-log-bin",
+               "--log-error=" + os.path.join(os.path.dirname(dados), "banco.log")]
+        novo = not os.path.exists(os.path.join(self.pasta, "senha.txt"))
+        if novo:
+            subprocess.run(cmd + ["--initialize-insecure"], check=True, creationflags=SEM_JANELA, timeout=180)
+        self.proc = subprocess.Popen(cmd, creationflags=SEM_JANELA, stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        fim = time.time() + 60
+        while not ouvindo(PORTA_BANCO):
+            if self.proc.poll() is not None or time.time() > fim:
+                raise Erro("O banco não ligou. Veja o arquivo banco.log na pasta do mundo.")
+            time.sleep(0.5)
+        if novo:
+            self._preparar()
+
+    def _preparar(self):
+        senha = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(24))
+        r = self._cliente("mysql.exe", usuario="root", senha="", entrada=f"""
+            CREATE DATABASE otserv CHARACTER SET utf8mb4;
+            CREATE USER 'otserv'@'localhost' IDENTIFIED WITH mysql_native_password BY '{senha}';
+            GRANT ALL ON otserv.* TO 'otserv'@'localhost';
+            ALTER USER 'root'@'localhost' IDENTIFIED BY '{senha}';""")
+        if r.returncode:
+            raise RuntimeError(r.stderr)
+        self.senha = senha
+        with open(os.path.join(RAIZ, "servidor", "schema.sql"), encoding="utf-8") as f:
+            self.sql(f.read())
+        # O modelo vem com a conta de administrador god/god; troca por senha aleatoria
+        self.sql(f"UPDATE accounts SET email='admin@local', password=SHA1('{secrets.token_hex(16)}') WHERE id=1;")
+        # Gravado por ultimo: e o sinal de que o mundo ficou pronto
+        with open(os.path.join(self.pasta, "senha.txt"), "w") as f:
+            f.write(senha)
+
+    def desligar(self):
+        self._cliente("mysqladmin.exe", "shutdown", usuario="root")
+        fim = time.time() + 60
+        while ouvindo(PORTA_BANCO) and time.time() < fim:
+            time.sleep(0.5)
+        if self.proc:
+            self.proc.wait(60)
+
+
+def texto(s):
+    """Texto vai em hexadecimal para o SQL, entao nao ha como injetar comando."""
+    return f"CONVERT(0x{s.encode().hex()} USING utf8mb4)" if s else "''"
+
+
+# ---------------------------------------------------------------- personagens
+
+def _colunas(banco):
+    r = {}
+    for tabela, coluna, tipo in banco.sql(
+            "SELECT table_name, column_name, data_type FROM information_schema.columns "
+            "WHERE table_schema='otserv' ORDER BY table_name, ordinal_position;"):
+        r.setdefault(tabela, {})[coluna] = tipo
+    return r
+
+
+def _ler(banco, tabela, colunas, onde):
+    campos = ", ".join(f"`{c}`" if t.endswith("int") else f"CONCAT('x', HEX(`{c}`))" for c, t in colunas.items())
+    saida = []
+    for linha in banco.sql(f"SELECT {campos} FROM `{tabela}` WHERE {onde};"):
+        reg = {}
+        for (c, t), v in zip(colunas.items(), linha):
+            reg[c] = None if v == "NULL" else int(v) if t.endswith("int") else v
+        saida.append(reg)
+    return saida
+
+
+def fichas(banco, conta):
+    """Resumo dos personagens de uma conta, para mostrar na tela."""
+    return [{"nome": l[0], "level": int(l[1]), "voc": int(l[2])} for l in banco.sql(
+        f"SELECT name, level, vocation FROM players WHERE account_id = {int(conta)} AND deletion = 0 "
+        "AND name NOT LIKE '% Sample' ORDER BY lastlogin DESC, name;")]
+
+
+def exportar(banco, nome):
+    cols = _colunas(banco)
+    achado = _ler(banco, "players", cols["players"], f"name = {texto(nome)}")
+    if not achado:
+        raise Erro("Personagem não encontrado.")
+    pid = achado[0]["id"]
+    prefixo = f"player.{pid}."
+    return {
+        "formato": 1, "nome": nome, "jogador": achado[0],
+        "tabelas": {t: _ler(banco, t, cols[t], f"`{k}` = {pid}") for t, k in TABELAS.items() if t in cols},
+        "kv": [[bytes.fromhex(a).decode()[len(prefixo):], int(b), c] for a, b, c in banco.sql(
+            f"SELECT HEX(key_name), timestamp, HEX(value) FROM kv_store WHERE key_name LIKE '{prefixo}%';")],
+    }
+
+
+def _valor(tipo, v):
+    if v is None:
+        return "NULL"
+    if tipo.endswith("int"):
+        return str(int(v))
+    if not isinstance(v, str) or not v.startswith("x"):
+        raise ValueError("valor")
+    h = bytes.fromhex(v[1:]).hex()
+    if not h:
+        return "''"
+    return "0x" + h if "blob" in tipo else f"CONVERT(0x{h} USING utf8mb4)"
+
+
+def importar(banco, dados, conta):
+    """Copia o personagem para a conta. Devolve o nome que ele ganhou neste mundo."""
+    try:
+        if dados["formato"] != 1:
+            raise Erro("Este personagem veio de uma versão diferente do launcher.")
+        nome = str(dados["nome"])
+        if not NOME_OK.fullmatch(nome):
+            raise Erro("Nome de personagem inválido.")
+        dono = banco.sql(f"SELECT account_id FROM players WHERE name = {texto(nome)};")
+        if dono and int(dono[0][0]) == conta:
+            return nome  # ja veio antes: vale o progresso que ele tem neste mundo
+        base, n = nome, 0
+        while dono:
+            n += 1
+            nome = base[:24] + " " + "I" * (n + 1)
+            if n > 3:
+                raise Erro("Já existem personagens demais com esse nome neste mundo.")
+            dono = banco.sql(f"SELECT account_id FROM players WHERE name = {texto(nome)};")
+            if dono and int(dono[0][0]) == conta:
+                return nome
+
+        cols = _colunas(banco)
+        # Vai tudo, ate a posicao (o mapa e o mesmo; se o lugar estiver ocupado, o servidor usa o templo).
+        # So muda o que liga o personagem a conta, e ele nunca chega como administrador
+        fixo = {"name": "x" + nome.encode().hex(), "group_id": 1, "account_id": conta, "deletion": 0, "lastip": 0, "save": 1}
+        jog = {c: v for c, v in {**dados["jogador"], **fixo}.items() if c in cols["players"] and c != "id"}
+        cmds = ["START TRANSACTION;",
+                "INSERT INTO players (%s) VALUES (%s);" % (
+                    ", ".join(f"`{c}`" for c in jog), ", ".join(_valor(cols["players"][c], v) for c, v in jog.items())),
+                "SET @pid = LAST_INSERT_ID();"]
+        for t, chave in TABELAS.items():
+            linhas = dados["tabelas"].get(t) or []
+            if not linhas or t not in cols:
+                continue
+            usadas = [c for c in cols[t] if c in linhas[0]]
+            if chave not in usadas:
+                raise ValueError("chave")
+            for i in range(0, len(linhas), 200):
+                vals = ", ".join("(" + ", ".join("@pid" if c == chave else _valor(cols[t][c], l[c]) for c in usadas) + ")"
+                                 for l in linhas[i:i + 200])
+                cmds.append(f"INSERT INTO `{t}` ({', '.join(f'`{c}`' for c in usadas)}) VALUES {vals};")
+        for sufixo, quando, valor in dados["kv"]:
+            cmds.append(f"INSERT INTO kv_store (key_name, timestamp, value) VALUES "
+                        f"(CONCAT('player.', @pid, '.', {texto(str(sufixo))}), {int(quando)}, {_valor('blob', 'x' + valor)});")
+        cmds.append("COMMIT;")
+    except (KeyError, ValueError, TypeError, AttributeError, IndexError):
+        raise Erro("O arquivo do personagem está corrompido.")
+    banco.sql("\n".join(cmds))
+    return nome
+
+
+def criar_personagem(banco, conta, nome, vocacao, sexo=1):
+    nome = " ".join(p.capitalize() for p in str(nome).split())
+    if not NOME_OK.fullmatch(nome) or nome.lower() in ("god", "admin"):
+        raise Erro("Nome inválido. Use só letras e espaço, de 2 a 28 letras.")
+    if int(vocacao) not in (1, 2, 3, 4):
+        raise Erro("Vocação inválida.")
+    if banco.sql(f"SELECT 1 FROM players WHERE name = {texto(nome)};"):
+        raise Erro("Já existe um personagem com esse nome neste mundo.")
+    banco.sql("INSERT INTO players (name, group_id, account_id, level, vocation, health, healthmax, experience, lookbody, "
+              "lookfeet, lookhead, looklegs, looktype, maglevel, mana, manamax, manaspent, town_id, conditions, cap, sex) "
+              f"VALUES ({texto(nome)}, 1, {int(conta)}, 8, {int(vocacao)}, 185, 185, 4200, 113, 115, 95, 39, "
+              f"{128 if sexo else 136}, 0, 90, 90, 0, 8, '', 470, {1 if sexo else 0});")
+    return nome
+
+
+# ---------------------------------------------------------------- servico de login e convite
+
+def _conferir_conta(banco, email, senha):
+    """Devolve o id da conta, None se nao existir, ou False se a senha estiver errada."""
+    r = banco.sql(f"SELECT id, password FROM accounts WHERE email = {texto(email)} LIMIT 1;")
+    if not r:
+        return None
+    return int(r[0][0]) if hmac.compare_digest(r[0][1].lower(), hashlib.sha1(senha.encode()).hexdigest()) else False
+
+
+def _resposta_login(mundo, email, senha, ip):
+    conta = _conferir_conta(mundo.banco, email, senha)
+    if not conta:
+        return {"errorCode": 3, "errorMessage": "Login ou senha incorretos."}
+    chars = mundo.banco.sql(
+        "SELECT name, level, vocation, sex, looktype, lookhead, lookbody, looklegs, lookfeet, lookaddons FROM players "
+        f"WHERE account_id = {conta} AND deletion = 0 AND name NOT LIKE '% Sample' ORDER BY lastlogin DESC, name;")
+    w = {"id": 0, "name": mundo.nome, "previewstate": 0, "location": "BRA", "pvptype": 0,
+         "anticheatprotection": False, "istournamentworld": False, "restrictedstore": False, "currenttournamentphase": 2}
+    for s in ("", "protected", "unprotected"):
+        w["externaladdress" + s], w["externalport" + s] = ip, PORTA_JOGO
+    lista = [{"worldid": 0, "name": c[0], "level": int(c[1]),
+              "vocation": VOCACOES[int(c[2])] if int(c[2]) < len(VOCACOES) else "", "ismale": c[3] == "1",
+              "tutorial": False, "outfitid": int(c[4]), "headcolor": int(c[5]), "torsocolor": int(c[6]),
+              "legscolor": int(c[7]), "detailcolor": int(c[8]), "addonsflags": int(c[9]), "ishidden": False,
+              "istournamentparticipant": False, "ismaincharacter": i == 0, "dailyrewardstate": 0,
+              "remainingdailytournamentplaytime": 0} for i, c in enumerate(chars)]
+    return {"session": {"sessionkey": email + "\n" + senha, "lastlogintime": 0, "ispremium": True,
+                        "premiumuntil": int(time.time()) + 365 * 86400, "status": "active", "returnernotification": False,
+                        "showrewardnews": False, "isreturner": False, "fpstracking": False, "optiontracking": False,
+                        "tournamentticketpurchasestate": 0, "emailcoderequest": False},
+            "playdata": {"worlds": [w], "characters": lista}}
+
+
+def _resposta_entrar(mundo, d):
+    email, senha = ajustar_login(str(d.get("login", ""))), str(d.get("senha", ""))
+    if not re.fullmatch(r"[!-~]{4,40}", senha):
+        raise Erro("Identidade inválida.")
+    mundo.so_dono(email)
+    # Entra quem tem o convite, quem sabe a senha do mundo (se houver) ou quem ja jogou aqui antes
+    convite = hmac.compare_digest(str(d.get("segredo", "")).encode(), mundo.segredo.hex().encode())
+    if not convite and not _conferir_conta(mundo.banco, email, senha):
+        if d.get("segredo"):
+            raise Erro("Esse código não vale mais. Peça o código atual para quem está hospedando.")
+        if mundo.senha and not hmac.compare_digest(str(d.get("chave", "")).encode(), mundo.senha.encode()):
+            time.sleep(1)  # atrapalha quem tenta adivinhar
+            return {"erro": "Senha errada." if d.get("chave") else "Este mundo tem senha.", "precisaSenha": True}
+    mundo.conferir_vaga(email)
+    with mundo.trava:
+        conta = _conferir_conta(mundo.banco, email, senha)
+        if conta is False:
+            raise Erro("Esse jogador já existe neste mundo, vindo de outro PC.")
+        if d.get("olhar"):
+            return {"ok": True, "id": mundo.id, "mundo": mundo.nome, "personagens": fichas(mundo.banco, conta) if conta else []}
+        criada = conta is None
+        if criada:
+            if not (d.get("personagem") or d.get("novo")):
+                raise Erro("Você ainda não tem personagem neste mundo. Crie um ou leve o seu.")
+            mundo.banco.sql(f"INSERT INTO accounts (name, email, password, type) VALUES ('u{secrets.token_hex(8)}', "
+                            f"{texto(email)}, '{hashlib.sha1(senha.encode()).hexdigest()}', 1);")
+            conta = _conferir_conta(mundo.banco, email, senha)
+        try:
+            if d.get("personagem"):
+                nome = importar(mundo.banco, d["personagem"], conta)
+            elif d.get("novo"):
+                nome = criar_personagem(mundo.banco, conta, d["novo"].get("nome", ""), d["novo"].get("vocacao", 0))
+            else:
+                nome = None
+        except Exception:
+            if criada:
+                mundo.banco.sql(f"DELETE FROM accounts WHERE id = {conta};")
+            raise
+        return {"ok": True, "id": mundo.id, "mundo": mundo.nome, "nome": nome, "personagens": fichas(mundo.banco, conta)}
+
+
+def _fazer_handler(mundo):
+    class H(BaseHTTPRequestHandler):
+        timeout = 30
+
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= (LIMITE_PEDIDO if self.path == "/entrar" else 10_000):
+                    return self.send_error(413)
+                d = json.loads(self.rfile.read(n))
+                if self.path == "/ola":
+                    r = mundo.cartaz() if mundo.publico else {"fechado": True}
+                elif self.path == "/entrar":
+                    r = _resposta_entrar(mundo, d)
+                elif d.get("type") == "login":
+                    if not mundo.publico and ajustar_login(str(d.get("email", ""))) != mundo.dono:
+                        return self.send_error(403)
+                    try:
+                        mundo.conferir_vaga(ajustar_login(str(d.get("email", ""))))
+                    except Erro as e:
+                        raise Cheio(str(e))
+                    # Devolve o mesmo IP que o cliente usou, entao vale para este PC e para a rede
+                    r = _resposta_login(mundo, str(d.get("email", "")), str(d.get("password", "")),
+                                        self.connection.getsockname()[0])
+                else:
+                    r = {"errorCode": 2, "errorMessage": "Pedido nao suportado."}
+            except Cheio as e:
+                r = {"errorCode": 3, "errorMessage": str(e)}
+            except Erro as e:
+                r = {"erro": str(e)}
+            except (ValueError, AttributeError):
+                return self.send_error(400)
+            except Exception as e:
+                mundo.avisar("Erro no login: " + str(e)[:200])
+                r = {"errorCode": 1, "errorMessage": "Erro interno no login.", "erro": "Erro interno no mundo do host."}
+            b = json.dumps(r).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+    return H
+
+
+def _pedir(ip, caminho, corpo, espera):
+    req = urllib.request.Request(f"http://{ip}:{PORTA_LOGIN}{caminho}", json.dumps(corpo).encode(),
+                                 {"Content-Type": "application/json"})
+    # Sem proxy: o endereco e da rede local
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=espera) as f:
+        return json.load(f)
+
+
+def entrar(ip, login, senha, segredo="", chave="", personagem=None, novo=None, olhar=False):
+    """Usado por quem entra: pede acesso ao mundo do host."""
+    corpo = {"segredo": segredo, "chave": chave, "login": login, "senha": senha, "olhar": olhar}
+    if personagem:
+        corpo["personagem"] = personagem
+    if novo:
+        corpo["novo"] = novo
+    try:
+        r = _pedir(ip, "/entrar", corpo, 60)
+    except (urllib.error.URLError, OSError, ValueError):
+        raise Erro("Não achei o mundo.\n\nEle está aberto? Vocês estão na mesma rede?\n"
+                   "O host já clicou em Liberar no Windows?")
+    if r.get("precisaSenha"):
+        raise PrecisaSenha(r["erro"])
+    if r.get("erro"):
+        raise Erro(r["erro"])
+    return r
+
+
+def _cartaz_valido(d, ip):
+    try:
+        if re.fullmatch(r"[0-9a-f]{16}", d["id"]):
+            return {"id": d["id"], "nome": str(d["nome"])[:30], "jogadores": int(d["jogadores"]),
+                    "maximo": int(d["maximo"]), "trancado": bool(d["trancado"]), "ip": ip}
+    except (KeyError, TypeError, ValueError):
+        pass
+
+
+def procurar(conhecidos=()):
+    """Pergunta na rede local quem esta com mundo aberto. Tenta tambem direto nos enderecos ja conhecidos."""
+    achados, socks = {}, []
+    for ip in ips_locais():
+        try:
+            k = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            k.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            k.bind((ip, 0))
+            k.setblocking(False)
+            for alvo in ("255.255.255.255", ip.rsplit(".", 1)[0] + ".255"):
+                k.sendto(PERGUNTA, (alvo, PORTA_BUSCA))
+            socks.append(k)
+        except OSError:
+            continue
+
+    def direto(ip):
+        try:
+            d = _cartaz_valido(_pedir(ip, "/ola", {"ola": 1}, 1.5), ip)
+            if d:
+                achados.setdefault(d["id"], d)
+        except (urllib.error.URLError, OSError, ValueError):
+            pass
+    fios = [threading.Thread(target=direto, args=(ip,), daemon=True) for ip in set(conhecidos)]
+    for t in fios:
+        t.start()
+    fim = time.time() + 1.2
+    while time.time() < fim and socks:
+        for k in select.select(socks, [], [], 0.2)[0]:
+            try:
+                dados, quem = k.recvfrom(2048)
+                d = _cartaz_valido(json.loads(dados), quem[0])
+                if d:
+                    achados[d["id"]] = d
+            except (OSError, ValueError):
+                continue
+    for t in fios:
+        t.join(2)
+    for k in socks:
+        k.close()
+    return dict(achados)
+
+
+# ---------------------------------------------------------------- mundos
+
+def pasta_mundos():
+    p = os.path.join(RAIZ, "mundos")
+    os.makedirs(p, exist_ok=True)
+    return p
+
+
+def listar_mundos():
+    return sorted(d for d in os.listdir(pasta_mundos()) if os.path.exists(os.path.join(pasta_mundos(), d, "senha.txt")))
+
+
+def ficha_mundo(nome):
+    """Identidade fixa e senha opcional de um mundo salvo."""
+    try:
+        with open(os.path.join(pasta_mundos(), nome, "mundo.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        return {"id": str(d["id"]), "senha": str(d["senha"]), "maximo": int(d.get("maximo", 0))}
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def rede_liberada():
+    """So consulta se a permissao criada pelo botao Liberar no Windows existe."""
+    return subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", "name=Tibia HostServer"],
+                          creationflags=SEM_JANELA, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL).returncode == 0
+
+
+def _pedir_fim(pid, sinal):
+    """Pede ao servidor para salvar e fechar. Sinal 0 = Ctrl+C, 1 = Ctrl+Break."""
+    subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "--fim", str(pid), str(sinal)],
+                   creationflags=SEM_JANELA, timeout=20)
+
+
+class Mundo:
+    def __init__(self, nome, avisar=print, ao_salvar=None, dono=""):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ]{0,28}", nome) or nome != nome.strip():
+            raise Erro("Nome de mundo inválido. Use só letras sem acento, números e espaço.")
+        self.nome, self.avisar, self.ao_salvar = nome, avisar, ao_salvar
+        self.pasta = os.path.join(pasta_mundos(), nome)
+        self.dono, self.publico, self.senha, self.id, self.maximo = dono, False, "", "", 0
+        self.segredo = secrets.token_bytes(6)
+        self.busca, self._contagem = None, (0, set())
+        self.trava = threading.Lock()
+        self.http = self.canary = self.banco = None
+
+    def abrir_banco(self):
+        if not os.path.exists(os.path.join(self.pasta, "senha.txt")) and os.path.isdir(self.pasta):
+            shutil.rmtree(self.pasta)  # criacao interrompida: nunca chegou a ser um mundo
+        os.makedirs(self.pasta, exist_ok=True)
+        self.banco = Banco(self.pasta)
+        self.banco.ligar()
+
+    def hospedar(self):
+        if ouvindo(PORTA_LOGIN):
+            raise Erro("Já existe um mundo aberto neste PC.")
+        self._fechar_abandonado()
+        try:
+            self.avisar("Abrindo o mundo salvo...")
+            self.abrir_banco()
+            self._configurar()
+            ficha = ficha_mundo(self.nome)
+            if not ficha:
+                ficha = {"id": secrets.token_hex(8), "senha": "", "maximo": 0}
+            self.id, self.senha, self.maximo = ficha["id"], ficha["senha"], ficha["maximo"]
+            self._anotar()
+            self.avisar("Carregando o mapa...")
+            pasta = os.path.join(raiz_curta(), "servidor")
+            # O servidor herda de nos se Ctrl+C e ignorado; garante que ele vai ouvir o pedido de salvar
+            ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
+            with open(os.path.join(self.pasta, "servidor.log"), "w") as log:
+                self.canary = subprocess.Popen([os.path.join(pasta, "canary.exe")], cwd=pasta, creationflags=SEM_JANELA,
+                                               stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+            with open(os.path.join(pasta_mundos(), "aberto.json"), "w") as f:
+                json.dump({"mundo": self.nome, "pid": self.canary.pid}, f)
+            fim = time.time() + 600
+            while not ouvindo(PORTA_JOGO):
+                if self.canary.poll() is not None or time.time() > fim:
+                    raise Erro("O servidor fechou sozinho. Veja o servidor.log na pasta do mundo.")
+                time.sleep(1)
+            self.http = ThreadingHTTPServer(("0.0.0.0", PORTA_LOGIN), _fazer_handler(self))
+            threading.Thread(target=self.http.serve_forever, daemon=True).start()
+            self._anunciar()
+        except BaseException:
+            self.fechar()
+            raise
+
+    def _fechar_abandonado(self):
+        """Se o programa morreu com um mundo aberto, o servidor continua ligado sem dono: salva e fecha ele."""
+        if not (ouvindo(PORTA_JOGO) or ouvindo(PORTA_BANCO)):
+            return
+        try:
+            with open(os.path.join(pasta_mundos(), "aberto.json")) as f:
+                d = json.load(f)
+            self.avisar("Fechando um mundo que ficou aberto...")
+            if ouvindo(PORTA_JOGO):
+                _pedir_fim(d["pid"], 0)
+                fim = time.time() + 60
+                while ouvindo(PORTA_JOGO) and time.time() < fim:
+                    time.sleep(1)
+                time.sleep(5)
+            Banco(os.path.join(pasta_mundos(), d["mundo"])).desligar()
+            time.sleep(2)
+        except (OSError, ValueError, KeyError):
+            pass
+        if ouvindo(PORTA_JOGO) or ouvindo(PORTA_BANCO):
+            raise Erro("Um mundo ficou aberto neste PC e não fechou. Reinicie o computador e tente de novo.")
+
+    def _configurar(self):
+        arq = os.path.join(RAIZ, "servidor", "config.lua")
+        with open(arq, encoding="utf-8") as f:
+            c = f.read()
+        for chave, valor in (("serverName", self.nome), ("mysqlPass", self.banco.senha)):
+            c = re.sub(rf'(?m)^{chave} = .*$', f'{chave} = "{valor}"', c)
+        with open(arq, "w", encoding="utf-8", newline="\n") as f:
+            f.write(c)
+
+    def _anotar(self):
+        with open(os.path.join(self.pasta, "mundo.json"), "w", encoding="utf-8") as f:
+            json.dump({"id": self.id, "senha": self.senha, "maximo": self.maximo}, f)
+
+    def chamar_amigos(self, senha, maximo=""):
+        """O mundo abre so para o dono. A partir daqui ele aparece para os amigos e aceita a entrada deles."""
+        senha = senha.strip()
+        if not re.fullmatch(r"[ -~]{0,28}", senha):
+            raise Erro("Use uma senha sem acentos, com até 28 letras.")
+        # Vazio = sem limite. O numero conta com o dono
+        if maximo and not (re.fullmatch(r"[0-9]{1,3}", maximo) and int(maximo) >= 2):
+            raise Erro("O máximo de jogadores vai de 2 a 999, contando com você.\n\nDeixe vazio para não ter limite.")
+        self.senha, self.maximo = senha, int(maximo or 0)
+        self._anotar()
+        self.publico = True
+
+    def so_dono(self, email):
+        if not self.publico and email != self.dono:
+            raise Erro("Esse mundo ainda não foi aberto para amigos.\n\nPeça para o dono clicar em Chamar amigos.")
+
+    def presentes(self):
+        """Nomes de quem esta jogando. O servidor so conta no banco a cada 10 minutos, entao usa o registro dele."""
+        quando, dentro = self._contagem
+        if time.time() - quando > 1:
+            dentro = set()
+            with open(os.path.join(self.pasta, "servidor.log"), encoding="utf-8", errors="replace") as f:
+                for nome, fez in re.findall(r"\[info\] (.{1,40}?) has logged (in\. \(Protocol|out)", f.read()):
+                    (dentro.discard if fez == "out" else dentro.add)(nome)
+            self._contagem = (time.time(), dentro)
+        return dentro
+
+    def conferir_vaga(self, email):
+        """A vaga do dono fica sempre guardada, e quem ja esta dentro pode reconectar."""
+        if not self.maximo or email == self.dono:
+            return
+        linhas = self.banco.sql("SELECT p.name, a.email FROM players p JOIN accounts a ON a.id = p.account_id;")
+        de_quem = {l[0]: l[1] for l in linhas}
+        amigos = {de_quem.get(nome, nome) for nome in self.presentes()} - {self.dono}
+        if email not in amigos and len(amigos) >= self.maximo - 1:
+            raise Erro(f"Esse mundo está cheio. O limite é de {self.maximo} jogadores.")
+
+    def cartaz(self):
+        """O que qualquer um na rede pode ver deste mundo."""
+        return {"id": self.id, "nome": self.nome, "jogadores": len(self.presentes()), "maximo": self.maximo,
+                "trancado": bool(self.senha)}
+
+    def _anunciar(self):
+        """Responde a quem procura mundos na rede. Se a porta estiver ocupada, o mundo so nao aparece na lista."""
+        try:
+            k = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            k.bind(("0.0.0.0", PORTA_BUSCA))
+        except OSError:
+            return
+        self.busca = k
+
+        def ouvir():
+            while self.busca is k:
+                try:
+                    dados, quem = k.recvfrom(64)
+                    if dados == PERGUNTA and self.publico:
+                        k.sendto(json.dumps(self.cartaz()).encode(), quem)
+                except ConnectionResetError:
+                    continue
+                except OSError:
+                    return
+        threading.Thread(target=ouvir, daemon=True).start()
+
+    def _salvando(self):
+        with open(os.path.join(self.pasta, "servidor.log"), encoding="utf-8", errors="replace") as f:
+            return "shutting game server down" in f.read()[-4000:]
+
+    def fechar(self):
+        if self.busca:
+            k, self.busca = self.busca, None
+            k.close()
+        if self.http:
+            self.http.shutdown()
+            self.http.server_close()
+            self.http = None
+        if self.canary and self.canary.poll() is None:
+            self.avisar("Salvando o mundo...")
+            _pedir_fim(self.canary.pid, 0)
+            try:
+                try:
+                    self.canary.wait(15)
+                except subprocess.TimeoutExpired:
+                    # Ainda vivo: ou esta salvando, ou nao ouviu. O sinal 1 nunca e ignorado, mas pode fechar sem salvar
+                    self.canary.wait(45) if self._salvando() else _pedir_fim(self.canary.pid, 1)
+                    self.canary.wait(120)
+            except subprocess.TimeoutExpired:
+                self.avisar("O servidor não respondeu e foi encerrado.")
+                self.canary.kill()
+                self.canary.wait(20)
+        self.canary = None
+        if self.banco and self.banco.proc and self.banco.proc.poll() is None:
+            if self.ao_salvar and self.banco.senha:
+                try:
+                    self.ao_salvar(self.banco)
+                except Exception as e:  # guardar copias nunca pode impedir o mundo de fechar
+                    self.avisar(f"Aviso: {e}"[:200])
+            self.banco.desligar()
+        self.banco = None
+
+
+def abrir_jogo(porta, token):
+    pasta = os.path.join(raiz_curta(), "cliente")
+    return subprocess.Popen([os.path.join(pasta, "otclient_gl_x64.exe")], cwd=pasta,
+                            env={**os.environ, "TL_AGENTE": f"{porta}:{token}"}, creationflags=SEM_JANELA,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["--fim"]:
+    k = ctypes.windll.kernel32
+    k.FreeConsole()
+    if k.AttachConsole(int(sys.argv[2])):
+        k.SetConsoleCtrlHandler(None, True)
+        k.GenerateConsoleCtrlEvent(int(sys.argv[3]), 0)
+        time.sleep(1)
