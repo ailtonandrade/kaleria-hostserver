@@ -22,6 +22,12 @@ Your normal character keeps no powers. Some chat commands:
 CHAT AND WASD
 Enter turns the chat on and off. When it's off, WASD walks and Space attacks the next creature on the battle list.
 
+CONTROLLER (XBOX AND PLAYSTATION)
+Connect it by cable or Bluetooth and play. Left stick walks, right stick moves the mouse.
+  L1 L2 R1 R2 = F1 F2 F3 F4. Square, Triangle, Circle = F5 F6 F7. D-pad = F8 to F11.
+  X = Space, next target (with the chat off). L3 and R3 = click and right click. Share and Options = Esc and Enter.
+Xbox buttons work by position. To change them, click "Controller" on the first screen or in the side menu.
+
 INVITE FRIENDS
 1. Enter your world and click "Invite friends" in the side menu, below Store.
 2. Set a password and a player limit if you want, then click Open.
@@ -33,8 +39,8 @@ When a new version is out, an update button shows up on the first screen. Your w
 To know that, the game asks GitHub when it opens. Without internet, it opens normally.
 
 BACKUP
-Copy the "mundos" (worlds) and "personagens" (characters) folders with the game closed.
-Don't send "jogador.json" to anyone: it is your identity.
+Copy the "mundos" (worlds) and "personagens" (characters) folders and "jogador.json" with the game closed.
+Don't send "jogador.json" to anyone: it holds your identity and passwords.
 
 Server: Canary 3.2.0 (GPL-2.0). Client: OTClient 4.2 (MIT). Database: MySQL 8.0 (GPL-2.0).
 The game graphics belong to CipSoft, owner of the Tibia trademark. This project is not affiliated with it.

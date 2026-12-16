@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.3.0"  # montar.ps1 le daqui
+VERSAO = "0.3.1"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -390,11 +390,29 @@ def _resposta_login(mundo, email, senha, ip):
             "playdata": {"worlds": [w], "characters": lista}}
 
 
+def _prova(hash_senha, desafio, ip):
+    return hmac.new(hash_senha.lower().encode(), f"{desafio}|{ip}".encode(), hashlib.sha256).hexdigest()
+
+
+def _resposta_provar(mundo, d, ip):
+    """Prova ao jogador que este e mesmo o mundo onde ele tem conta, antes de ele mandar a senha.
+    O IP entra na conta: outro PC nao consegue repassar a nossa prova como se fosse dele."""
+    email, desafio = ajustar_login(str(d.get("login", ""))), str(d.get("desafio", ""))
+    if not re.fullmatch(r"[0-9a-f]{32}", desafio):
+        raise Erro("Identidade inválida.")
+    mundo.so_dono(email)
+    r = mundo.banco.sql(f"SELECT password FROM accounts WHERE email = {texto(email)} LIMIT 1;")
+    return {"ok": True, "id": mundo.id, "prova": _prova(r[0][0], desafio, ip) if r else ""}
+
+
 def _resposta_entrar(mundo, d):
     email, senha = ajustar_login(str(d.get("login", ""))), str(d.get("senha", ""))
     if not re.fullmatch(r"[!-~]{4,40}", senha):
         raise Erro("Identidade inválida.")
     mundo.so_dono(email)
+    # Ninguem registra ou usa pela rede a conta do dono sem a senha dela, nem a do GM de jeito nenhum
+    if email == mundo.gm or email == mundo.dono and not hmac.compare_digest(senha.encode(), mundo.senha_dono.encode()):
+        raise Erro("Identidade inválida.")
     # Entra quem tem o convite, quem sabe a senha do mundo (se houver) ou quem ja jogou aqui antes
     convite = hmac.compare_digest(str(d.get("segredo", "")).encode(), mundo.segredo.hex().encode())
     if not convite and not _conferir_conta(mundo.banco, email, senha):
@@ -408,6 +426,9 @@ def _resposta_entrar(mundo, d):
         conta = _conferir_conta(mundo.banco, email, senha)
         if conta is False:
             raise Erro("Esse jogador já existe neste mundo, vindo de outro PC.")
+        nova = str(d.get("nova", ""))
+        if conta and re.fullmatch(r"[0-9a-f]{24}", nova):  # conta antiga, com senha repetida em varios mundos
+            mundo.banco.sql(f"UPDATE accounts SET password = '{hashlib.sha1(nova.encode()).hexdigest()}' WHERE id = {conta};")
         if d.get("olhar"):
             return {"ok": True, "id": mundo.id, "mundo": mundo.nome, "personagens": fichas(mundo.banco, conta) if conta else []}
         criada = conta is None
@@ -446,6 +467,8 @@ def _fazer_handler(mundo):
                 d = json.loads(self.rfile.read(n))
                 if self.path == "/ola":
                     r = mundo.cartaz() if mundo.publico else {"fechado": True}
+                elif self.path == "/provar":
+                    r = _resposta_provar(mundo, d, self.connection.getsockname()[0])
                 elif self.path == "/entrar":
                     r = _resposta_entrar(mundo, d)
                 elif d.get("type") == "login":
@@ -486,9 +509,34 @@ def _pedir(ip, caminho, corpo, espera):
         return json.load(f)
 
 
-def entrar(ip, login, senha, segredo="", chave="", personagem=None, novo=None, olhar=False):
+SEM_MUNDO = ("Não achei o mundo.\n\nEle está aberto? Vocês estão na mesma rede?\n"
+             "O host já clicou em Liberar no Windows?")
+
+
+def escolher_senha(ip, login, senhas, antiga):
+    """Descobre qual senha usar neste mundo sem mandar nenhuma. senhas: funcao id -> senhas ja usadas nele.
+    Devolve (id, senha, nova, conta existe). nova so vem quando a conta ainda usa a senha antiga, igual em todos os mundos."""
+    desafio = secrets.token_hex(16)
+    try:
+        r = _pedir(ip, "/provar", {"login": login, "desafio": desafio}, 60)
+    except (urllib.error.URLError, OSError, ValueError):
+        raise Erro(SEM_MUNDO)
+    if r.get("erro"):
+        raise Erro(r["erro"])
+    if not r.get("ok"):
+        raise Erro("Este mundo usa uma versão antiga do jogo. Peça para o host atualizar.")
+    id_, prova = str(r.get("id", "")), str(r.get("prova", ""))
+    if not prova:
+        return id_, secrets.token_hex(12), "", False
+    for s in (*senhas(id_), antiga):
+        if hmac.compare_digest(_prova(hashlib.sha1(s.encode()).hexdigest(), desafio, ip).encode(), prova.encode()):
+            return id_, s, secrets.token_hex(12) if s == antiga else "", True
+    raise Erro("Esse jogador já existe neste mundo, vindo de outro PC.")
+
+
+def entrar(ip, login, senha, segredo="", chave="", personagem=None, novo=None, olhar=False, nova=""):
     """Usado por quem entra: pede acesso ao mundo do host."""
-    corpo = {"segredo": segredo, "chave": chave, "login": login, "senha": senha, "olhar": olhar}
+    corpo = {"segredo": segredo, "chave": chave, "login": login, "senha": senha, "olhar": olhar, "nova": nova}
     if personagem:
         corpo["personagem"] = personagem
     if novo:
@@ -496,8 +544,7 @@ def entrar(ip, login, senha, segredo="", chave="", personagem=None, novo=None, o
     try:
         r = _pedir(ip, "/entrar", corpo, 60)
     except (urllib.error.URLError, OSError, ValueError):
-        raise Erro("Não achei o mundo.\n\nEle está aberto? Vocês estão na mesma rede?\n"
-                   "O host já clicou em Liberar no Windows?")
+        raise Erro(SEM_MUNDO)
     if r.get("precisaSenha"):
         raise PrecisaSenha(r["erro"])
     if r.get("erro"):
@@ -617,13 +664,14 @@ def _pedir_fim(pid, sinal):
 
 
 class Mundo:
-    def __init__(self, nome, avisar=print, ao_salvar=None, dono="", regras=None):
+    def __init__(self, nome, avisar=print, ao_salvar=None, dono="", regras=None, senhas=None):
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ]{0,28}", nome) or nome != nome.strip():
             raise Erro("Nome de mundo inválido. Use só letras sem acento, números e espaço.")
         self.nome, self.avisar, self.ao_salvar = nome, avisar, ao_salvar
         self.pasta = os.path.join(pasta_mundos(), nome)
         self.dono, self.publico, self.senha, self.id, self.maximo = dono, False, "", "", 0
         self.gm = "gm" + dono
+        self.senhas = senhas  # funcao id -> (senha do dono, senha do GM) deste mundo
         self.segredo = secrets.token_bytes(6)
         self.regras = ler_regras(regras)
         self.busca, self._contagem = None, (0, set())
@@ -649,6 +697,10 @@ class Mundo:
                 ficha = {"id": secrets.token_hex(8), "senha": "", "maximo": 0, "regras": self.regras}
             self.id, self.senha, self.maximo, self.regras = ficha["id"], ficha["senha"], ficha["maximo"], ficha["regras"]
             self._anotar()
+            self.senha_dono, self.senha_gm = self.senhas(self.id)
+            # As duas contas sao deste PC: ao abrir, passam a usar as senhas que so valem aqui
+            for email, senha in ((self.dono, self.senha_dono), (self.gm, self.senha_gm)):
+                self.banco.sql(f"UPDATE accounts SET password = '{hashlib.sha1(senha.encode()).hexdigest()}' WHERE email = {texto(email)};")
             self._configurar()
             self.avisar("Carregando o mapa...")
             pasta = os.path.join(raiz_curta(), "servidor")
@@ -742,9 +794,11 @@ class Mundo:
         self._anotar()
         self.publico = True
 
-    def preparar_gm(self, senha):
+    def preparar_gm(self):
         """GM do dono, em uma conta separada: os personagens normais dele continuam sem poderes.
-        So o programa do dono chama isto; nada que chega pela rede cria administrador."""
+        So o programa do dono chama isto; nada que chega pela rede cria administrador.
+        A senha e propria e nunca vai para o mundo dos outros."""
+        senha = self.senha_gm
         with self.trava:
             conta = _conferir_conta(self.banco, self.gm, senha)
             if conta is False:
@@ -758,7 +812,7 @@ class Mundo:
                                "lookfeet, lookhead, looklegs, looktype, maglevel, mana, manamax, manaspent, town_id, conditions, cap, sex, lastlogin) "
                                f"VALUES ({texto(NOME_GM)}, 6, {conta}, 100, 0, 1000, 1000, 15694800, 113, 115, 95, 39, 75, 0, "
                                "1000, 1000, 0, 8, '', 5000, 1, 1);")  # lastlogin 1: pula a tela de roupa e os itens de iniciante
-            return self.gm, NOME_GM
+            return self.gm, senha, NOME_GM
 
     def so_dono(self, email):
         if not self.publico and email not in (self.dono, self.gm):
@@ -841,7 +895,7 @@ class Mundo:
         if self.banco and self.banco.proc and self.banco.proc.poll() is None:
             if self.ao_salvar and self.banco.senha:
                 try:
-                    self.ao_salvar(self.banco)
+                    self.ao_salvar(self.banco, self.id)
                 except Exception as e:  # guardar copias nunca pode impedir o mundo de fechar
                     self.avisar(f"Aviso: {e}"[:200])
             self.banco.desligar()

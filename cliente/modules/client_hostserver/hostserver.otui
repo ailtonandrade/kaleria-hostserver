@@ -327,6 +327,13 @@ HSPainel_cafe < UIWidget
   margin-top: 4
   visible: false
 
+HS_padrao < UIButton
+  size: 130 36
+  image-source: /images/hostserver/padrao_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/padrao_hover
+
 HSCanto < UIButton
   font: hostserver-media
   color: #dfe3ec
@@ -528,6 +535,57 @@ HSMundo < UIWidget
     anchors.bottom: parent.bottom
     margin-right: 12
     margin-bottom: 10
+
+HSPad < UIButton
+  size: 204 21
+  background-color: #ffffff0c
+
+  $hover:
+    background-color: #ffffff22
+
+  $on:
+    background-color: #c9983e88
+
+  HSTexto
+    id: nome
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+
+  HSTexto
+    id: faz
+    color: #e8bc62
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+
+HSControle < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_controle
+  focusable: true
+  anchors.centerIn: parent
+
+  HSTexto
+    id: aviso
+    color: #aab3c6
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 56
+
+  HS_voltar
+    id: fechar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 266
+
+  HS_padrao
+    id: padrao
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 322
+    margin-top: 266
 
 HSConvidar < UIWidget
   size: 484 324

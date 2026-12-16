@@ -5,6 +5,8 @@ Abra "Kaleria HostServer.exe".
   Meus mundos        abre ou cria um mundo neste PC
   Jogar com amigos   mostra os mundos abertos na rede e os que você já visitou
 
+Para trocar o idioma, clique em "Language" no canto da tela inicial.
+
 REGRAS DO MUNDO
 Ao criar um mundo, ou depois em Meus mundos > Regras (com o mundo fechado):
   XP, Loot e Skill               de 1 (normal) a 999
@@ -32,6 +34,16 @@ CHAT E WASD
 Enter liga e desliga o chat. Desligado, você anda com WASD.
 Com o chat desligado, Espaço ataca o próximo da battle list.
 
+CONTROLE (XBOX E PLAYSTATION)
+Ligue no cabo ou no Bluetooth e jogue. Analógico esquerdo anda, direito move o mouse.
+  L1 L2 R1 R2                    F1 F2 F3 F4
+  Quadrado, Triângulo, Bolinha   F5 F6 F7
+  X                              Espaço: próximo alvo (com o chat desligado)
+  Setas                          F8 F9 F10 F11
+  L3 e R3                        clique e clique direito (aperte o analógico)
+  Share e Options                Esc e Enter
+No Xbox valem os botões nas mesmas posições. Para trocar, clique em "Controle" na tela inicial ou no menu lateral.
+
 ATUALIZAR
 Quando sair versão nova, aparece "Atualizar para nova versão" na tela inicial. Seus mundos continuam.
 Para saber disso, o jogo consulta o GitHub ao abrir. Sem internet, ele abre igual.
@@ -52,7 +64,7 @@ eles aparecem na lista. Vai uma cópia; o original fica onde está.
 PASTAS
 mundos\              seus mundos (faça backup com o jogo fechado)
 personagens\         cópias dos seus personagens
-jogador.json         sua identidade. Não mande para ninguém
+jogador.json         sua identidade e suas senhas, uma para cada mundo. Guarde no backup e não mande para ninguém
 visitados.json       lista dos mundos onde você jogou
 servidor\config.lua  outras opções do servidor (as regras do mundo mandam nas delas)
 

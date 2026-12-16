@@ -8,6 +8,7 @@ Um servidor baseado em OpenTibia que funciona como um mundo do Minecraft: você 
 |---|---|
 | `Kaleria HostServer.exe` | Abre o jogo e cria a permissão no firewall (`instalador/Kaleria.cs`) |
 | `kaleria.py` | Roda escondido e atende a tela inicial do cliente |
+| `controle.py` | Lê controles de Xbox e PlayStation e aperta as teclas do jogo |
 | `nucleo.py` | Liga banco e servidor, anuncia o mundo na rede, controla senha e limite, copia personagens |
 | `cliente/modules/client_hostserver` | Tela inicial, lista de mundos e janela Chamar amigos |
 | `ferramentas/` | Desenha logo, botões e o tema da HUD (precisa de Pillow e numpy) |

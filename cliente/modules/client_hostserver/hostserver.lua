@@ -1,11 +1,11 @@
 -- Tela inicial do Kaleria HostServer. Uma decisao por tela, como no Minecraft.
 -- Conversa com o programa escondido (kaleria.py), que liga o servidor e copia personagens.
 local janela, botao, convidar, porta, token, evento, mostrarOriginal, sairOriginal, listaOriginal, entrando, fotografia, visita, aqui
-local salvando, espaco, cafe, idioma
+local salvando, espaco, cafe, idioma, controle, controleCanto, controleBotao
 -- Pagina de doacao para fora do Brasil (Ko-fi, PayPal...). Vazio = o botao nao aparece
 local DOAR_FORA = ''
 local tela, telaAntes, vocacao, pedido = 'menu', 'menu', 4, 0
-local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '' }, false
+local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '', controle = { tipo = '', botoes = {}, mapa = {} } }, false
 
 local VOCACOES = { 'Mago', 'Druida', 'Paladino', 'Cavaleiro', 'Mago', 'Druida', 'Paladino', 'Cavaleiro' }
 local TELAS = { 'mundos', 'amigos', 'senha', 'novomundo', 'codigo', 'personagens', 'novopersonagem', 'espera', 'cafe' }
@@ -33,6 +33,7 @@ local function cantos()
     local mostrar = janela:isVisible() and tela == 'menu'
     if cafe then cafe:setVisible(mostrar) end
     if idioma then idioma:setVisible(mostrar) end
+    if controleCanto then controleCanto:setVisible(mostrar) end
 end
 
 local function desenharMenu()
@@ -136,7 +137,7 @@ function ir(para)
         local itens = {}
         for _, p in ipairs(estado.sala.personagens) do
             local d = T(VOCACOES[p.voc] or '') .. ', level ' .. p.level
-            if p.gm then d = T('com poderes, só para você') end
+            if p.gm then d = 'GOD' end
             if p.de ~= '' then d = d .. T('  (copiar de ') .. p.de .. ')' end
             itens[#itens + 1] = { texto = p.nome, detalhe = d, dados = p }
         end
@@ -221,6 +222,69 @@ function abrirConvidar()
     enviar('ver_rede')
 end
 
+-- Controle de Xbox ou PlayStation: quem le os botoes e o programa (controle.py); aqui so se escolhe o que cada um faz
+local BOTOES = { 'l1', 'l2', 'r1', 'r2', 'sul', 'oeste', 'norte', 'leste', 'cima', 'direita', 'baixo', 'esquerda', 'l3', 'r3', 'select', 'start' }
+local NOMES = {
+    ps = { l1 = 'L1', l2 = 'L2', r1 = 'R1', r2 = 'R2', sul = 'X', oeste = 'Quadrado', norte = 'Triângulo', leste = 'Bolinha', l3 = 'L3', r3 = 'R3', select = 'Share', start = 'Options' },
+    xbox = { l1 = 'LB', l2 = 'LT', r1 = 'RB', r2 = 'RT', sul = 'A', oeste = 'X', norte = 'Y', leste = 'B', l3 = 'LS', r3 = 'RS', select = 'View', start = 'Menu' },
+}
+local SETAS = { cima = 'Seta cima', direita = 'Seta direita', baixo = 'Seta baixo', esquerda = 'Seta esquerda' }
+local FAZ = { espaco = 'Próximo alvo', enter = 'Chat', esc = 'Esc', clique = 'Clique', cliquedireito = 'Clique direito', nada = 'Nada' }
+local FAZER = { 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12', 'espaco', 'enter', 'esc', 'clique', 'cliquedireito', 'nada' }
+local function nomeAcao(a) return FAZ[a] and T(FAZ[a]) or (a or ''):upper() end
+
+local function desenharControle()
+    -- Na diagonal o controle aperta duas setas; esta opcao do cliente junta as duas. Liga uma vez so, como o Enter
+    if estado.controle.tipo ~= '' and g_game.isOnline() and not g_settings.getBoolean('kaleriaDiagonal', false) then
+        g_settings.set('kaleriaDiagonal', true)
+        modules.client_options.setOption('smartWalk', true)
+    end
+    if controleBotao and controleBotao:isVisible() ~= (estado.controle.tipo ~= '') then
+        controleBotao:setVisible(estado.controle.tipo ~= '')
+        modules.game_mainpanel.reloadMainPanelSizes()
+    end
+    if not controle or not controle:isVisible() then return end
+    local tipo = estado.controle.tipo
+    controle:getChildById('aviso'):setText(T(tipo == '' and 'Ligue o controle no cabo ou no Bluetooth.' or 'Clique em um botão para trocar o que ele faz.'))
+    local apertado = {}
+    for _, b in ipairs(estado.controle.botoes) do apertado[b] = true end
+    for _, b in ipairs(BOTOES) do
+        local linha = controle:getChildById('pad_' .. b)
+        linha:getChildById('nome'):setText(T(SETAS[b] or NOMES[tipo == 'xbox' and 'xbox' or 'ps'][b]))
+        linha:getChildById('faz'):setText(nomeAcao(estado.controle.mapa[b]))
+        linha:setOn(apertado[b] == true)
+    end
+end
+
+function abrirControle()
+    if not controle then
+        controle = g_ui.createWidget('HSControle', g_ui.getRootWidget())
+        for i, b in ipairs(BOTOES) do
+            local linha = g_ui.createWidget('HSPad', controle)
+            linha:setId('pad_' .. b)
+            linha:addAnchor(AnchorTop, 'parent', AnchorTop)
+            linha:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            linha:setMarginLeft(i <= 8 and 32 or 248)
+            linha:setMarginTop(80 + (i - 1) % 8 * 22)
+            linha.onClick = function()
+                local menu = g_ui.createWidget('PopupMenu')
+                for _, a in ipairs(FAZER) do
+                    menu:addOption(nomeAcao(a), function() enviar('controle', { botao = b, acao_botao = a }) end)
+                end
+                menu:display(g_window.getMousePosition())
+            end
+        end
+        controle:getChildById('fechar').onClick = function() controle:hide() end
+        controle:getChildById('padrao').onClick = function() enviar('controle', { botao = 'padrao' }) end
+        controle.onEscape = function() controle:hide() end
+    end
+    controle:show()
+    controle:raise()
+    controle:focus()
+    desenharControle()
+    enviar('controle')
+end
+
 -- Foto do personagem no mapa, para reconhecer o mundo na lista
 local function fotografar()
     if not aqui or not g_game.isOnline() then return end
@@ -248,6 +312,7 @@ local function atualizar(e)
     local antes = estado
     estado = e
     desenharConvidar()
+    desenharControle()
     -- Dentro do jogo so a janela Chamar amigos interessa
     if g_game.isOnline() then
         if e.erroId ~= antes.erroId then displayErrorBox('Kaleria HostServer', T(latin(e.erro))) end
@@ -301,6 +366,10 @@ function enviar(acao, dados)
             atualizar(r)
         end
         if evento then removeEvent(evento) end
+        if controle and controle:isVisible() and not estado.ocupado then
+            evento = scheduleEvent(function() enviar('controle') end, 150)
+            return
+        end
         evento = scheduleEvent(function() enviar(tela == 'amigos' and not estado.ocupado and 'procurar' or 'estado') end, estado.ocupado and 400 or 2000)
     end)
 end
@@ -355,6 +424,7 @@ end
 
 function aoEntrar()
     janela:hide()
+    if controle then controle:hide() end
     fotos = scheduleEvent(fotografarSempre, 5000)
     -- Com o chat ligado o espaco e so espaco. Da para trocar a tecla nas opcoes do cliente
     if not espaco then
@@ -367,6 +437,14 @@ function aoEntrar()
         g_settings.set('kaleriaEnterChat', true)
         modules.client_options.setOption('returnDisablesChat', true)
     end
+    -- Controle classico com loot no botao direito de padrao. Tambem uma vez so, e sem mexer em quem ja escolheu outro
+    if not g_settings.getBoolean('kaleriaControle', false) then
+        g_settings.set('kaleriaControle', true)
+        if modules.client_options.getOption('mouseControlMode') == 0 then
+            modules.client_options.setOption('lootControlMode', 0, true)
+            modules.client_options.setOption('mouseControlMode', 1)
+        end
+    end
     -- Botao no menu lateral, embaixo do Store. So aparece no mundo aberto neste PC
     local painel = modules.game_mainpanel
     if not botao and estado.aberto ~= '' then
@@ -377,9 +455,17 @@ function aoEntrar()
         desenharConvidar()
         painel.reloadMainPanelSizes()
     end
+    -- So aparece com um controle ligado no PC
+    if not controleBotao then
+        controleBotao = painel.addStoreButton('configurarControle', T('Trocar os botões do controle'), arte('lateral_controle'), abrirControle)
+        controleBotao:setVisible(false)
+        painel.reloadMainPanelSizes()
+    end
+    desenharControle()
 end
 
 function aoSair()
+    if controle then controle:hide() end
     aqui = nil
     if fotos then removeEvent(fotos) fotos = nil end
     if convidar then convidar:hide() end
@@ -418,6 +504,12 @@ function init()
         -- A fonte original deste titulo sai embaralhada
         modules.client_locales.localesWindow:getFirstChild():setFont('hostserver-grande')
     end
+    controleCanto = g_ui.createWidget('HSCanto', g_ui.getRootWidget())
+    controleCanto:setText(T('Controle'))
+    controleCanto:setWidth(100)
+    controleCanto:addAnchor(AnchorRight, 'parent', AnchorRight)
+    controleCanto:setMarginRight(120)
+    controleCanto.onClick = abrirControle
     janela.onVisibilityChange = cantos
     w('doarFora'):setVisible(DOAR_FORA ~= '')
     w('doarFora').onClick = function() g_platform.openUrl(DOAR_FORA) end
@@ -515,6 +607,9 @@ function terminate()
     if convidar then convidar:destroy() convidar = nil end
     if cafe then cafe:destroy() cafe = nil end
     if idioma then idioma:destroy() idioma = nil end
+    if controleCanto then controleCanto:destroy() controleCanto = nil end
+    if controleBotao then controleBotao:destroy() controleBotao = nil end
+    if controle then controle:destroy() controle = nil end
     janela.onVisibilityChange = nil
     janela:destroy()
     janela = nil

@@ -69,6 +69,7 @@ Source: "Kaleria HostServer.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Kaleria HostServer.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "nucleo.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "kaleria.py"; DestDir: "{app}"; Flags: ignoreversion
+Source: "controle.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LEIA-ME.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "HOW-TO-PLAY.txt"; DestDir: "{app}"; Flags: ignoreversion
 #ifdef Leve

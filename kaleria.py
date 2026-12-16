@@ -12,13 +12,14 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import controle
 import nucleo as n
 
 JOGADOR = os.path.join(n.RAIZ, "jogador.json")      # identidade deste PC, criada sozinha
 COPIAS = os.path.join(n.RAIZ, "personagens")        # copias dos meus personagens, para levar a outros mundos
 VISITADOS = os.path.join(n.RAIZ, "visitados.json")    # mundos onde ja joguei, com a foto da ultima posicao
 ACOES = ("mundo", "codigo", "visitar", "procurar", "foto", "personagem", "novo", "fechar",
-         "chamar", "parar", "ver_rede", "liberar", "atualizar", "regras")
+         "chamar", "parar", "ver_rede", "liberar", "atualizar", "regras", "controle")
 
 
 class Agente:
@@ -30,6 +31,7 @@ class Agente:
         self.ir, self.ir_id = None, 0
         self.rede = True
         self.nova, self.instalador, self.fechou = None, "", False
+        self.pad = controle.Controle(os.path.join(n.RAIZ, "controle.json"))
         self.trava, self.token = threading.Lock(), secrets.token_hex(16)
         os.makedirs(COPIAS, exist_ok=True)
         try:
@@ -40,11 +42,35 @@ class Agente:
         try:
             with open(JOGADOR, encoding="utf-8") as f:
                 j = json.load(f)
-            self.login, self.senha = j["login"], j["senha"]
+            # senha: a de antes da 0.3.1, igual em todos os mundos. So serve para reconhecer e trocar contas antigas
+            self.login, self.senha, self.mundos = j["login"], j["senha"], j.get("mundos", {})
         except (OSError, ValueError, KeyError):
-            self.login, self.senha = f"j{secrets.token_hex(6)}@local", secrets.token_hex(12)
-            with open(JOGADOR, "w", encoding="utf-8") as f:
-                json.dump({"login": self.login, "senha": self.senha}, f)
+            self.login, self.senha, self.mundos = f"j{secrets.token_hex(6)}@local", secrets.token_hex(12), {}
+            self._gravar_jogador()
+
+    def _gravar_jogador(self):
+        with open(JOGADOR + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"login": self.login, "senha": self.senha, "mundos": self.mundos}, f)
+        os.replace(JOGADOR + ".tmp", JOGADOR)
+
+    def _guardar_senha(self, id_, senha):
+        """Guarda antes de usar. As velhas ficam: um mundo falso com o mesmo id nao apaga a senha do verdadeiro."""
+        m = self.mundos.setdefault(id_, {})
+        if senha not in m.setdefault("senhas", []):
+            m["senhas"].insert(0, senha)
+            self._gravar_jogador()
+
+    def _senhas_do_dono(self, id_):
+        m = self.mundos.setdefault(id_, {})
+        if not m.get("dono"):
+            m["dono"], m["gm"] = secrets.token_hex(12), secrets.token_hex(12)
+            self._gravar_jogador()
+        return m["dono"], m["gm"]
+
+    def _senhas(self, id_):
+        m = self.mundos.get(id_, {})
+        # A de dono so e testada no mundo aberto aqui. A do GM nunca entra nesta lista
+        return ([m["dono"]] if self.mundo and self.mundo.id == id_ and m.get("dono") else []) + m.get("senhas", [])
 
     def avisar(self, t):
         self.status = t
@@ -85,7 +111,8 @@ class Agente:
                 "publico": bool(self.mundo and self.mundo.publico), "senhaMundo": self.mundo.senha if self.mundo else "", "rede": self.rede,
                 "maximo": self.mundo.maximo if self.mundo else 0,
                 "pede": self.pede, "pedeId": self.pede_id,
-                "versaoNova": self.nova["versao"] if self.nova else "", "sair": bool(self.instalador)}
+                "versaoNova": self.nova["versao"] if self.nova else "", "sair": bool(self.instalador),
+                "controle": {"tipo": self.pad.tipo, "botoes": sorted(self.pad.botoes), "mapa": self.pad.mapa}}
 
     def tarefa(self, inicio, f):
         with self.trava:
@@ -110,8 +137,8 @@ class Agente:
         threading.Thread(target=rodar).start()
 
     # ------------------------------------------------------ copias dos meus personagens
-    def _guardar_copias(self, banco):
-        conta = n._conferir_conta(banco, self.login, self.senha)
+    def _guardar_copias(self, banco, id_):
+        conta = n._conferir_conta(banco, self.login, self._senhas_do_dono(id_)[0])
         for p in n.fichas(banco, conta) if conta else []:
             d = {**p, "mundo": self.mundo_nome, "dados": n.exportar(banco, p["nome"])}
             arq = os.path.join(COPIAS, f"{self.mundo_nome} - {p['nome']}.json")
@@ -133,7 +160,13 @@ class Agente:
 
     # ------------------------------------------------------ pedidos da tela
     def _abrir_sala(self, ip, **acesso):
-        r = n.entrar(ip, self.login, self.senha, olhar=True, **acesso)
+        id_, senha, nova, existe = n.escolher_senha(ip, self.login, self._senhas, self.senha)
+        if nova:
+            self._guardar_senha(id_, nova)
+        r = n.entrar(ip, self.login, senha, olhar=True, nova=nova, **acesso)
+        if not existe and self.mundo and self.mundo.id == id_:
+            senha = self.mundo.senha_dono
+        self.entrada = (id_, nova or senha)
         aqui = [{**p, "copia": "", "de": ""} for p in r["personagens"]]
         nomes = {p["nome"] for p in aqui}
         meu = self.mundo and self.mundo.id == r["id"]
@@ -184,7 +217,7 @@ class Agente:
             if not self.mundo:
                 if d.get("criar") and nome.lower() in (m.lower() for m in n.listar_mundos()):
                     raise n.Erro("Você já tem um mundo com esse nome.")
-                m = n.Mundo(nome, self.avisar, self._guardar_copias, self.login, d.get("regras"))
+                m = n.Mundo(nome, self.avisar, self._guardar_copias, self.login, d.get("regras"), self._senhas_do_dono)
                 self.mundo_nome = nome
                 m.hospedar()
                 self.mundo = m
@@ -206,11 +239,14 @@ class Agente:
 
     def _entrar(self, copia=None, novo=None, nome=None):
         ip, acesso = self.destino
-        r = n.entrar(ip, self.login, self.senha, personagem=copia, novo=novo, **acesso)
+        id_, senha = self.entrada
+        if not (self.mundo and self.mundo.id == id_):
+            self._guardar_senha(id_, senha)
+        r = n.entrar(ip, self.login, senha, personagem=copia, novo=novo, **acesso)
         nome = r["nome"] or nome
         level = next((p["level"] for p in r["personagens"] if p["nome"] == nome), 0)
         self.lembrar(r["id"], nome=r["mundo"], ip=ip, personagem=nome, level=level, quando=int(time.time()))
-        self.ir = {"ip": ip, "login": self.login, "senha": self.senha, "nome": nome, "id": r["id"]}
+        self.ir = {"ip": ip, "login": self.login, "senha": senha, "nome": nome, "id": r["id"]}
         self.ir_id += 1
 
     def personagem(self, d):
@@ -218,9 +254,9 @@ class Agente:
             if d.get("gm"):
                 if not self.mundo:
                     raise n.Erro("Só o dono entra como GM, com o mundo aberto.")
-                login, nome = self.mundo.preparar_gm(self.senha)
+                login, senha, nome = self.mundo.preparar_gm()
                 # Sem id: a foto e o personagem da lista de mundos continuam sendo os de verdade
-                self.ir = {"ip": self.destino[0], "login": login, "senha": self.senha, "nome": nome, "id": ""}
+                self.ir = {"ip": self.destino[0], "login": login, "senha": senha, "nome": nome, "id": ""}
                 self.ir_id += 1
                 return
             c = self._copias().get(str(d.get("copia", ""))) if d.get("copia") else None
@@ -273,6 +309,12 @@ class Agente:
                     self.nova, lambda p: self.avisar(f"Baixando a atualização: {p}%"), lambda: self.fechou)
         self.tarefa("Baixando a atualização...", f)
 
+    def controle(self, d):
+        """A tela de trocar botoes chama isto sem parar enquanto esta aberta."""
+        self.pad.tela = time.monotonic() + 1
+        if d.get("botao"):
+            self.pad.mudar(d["botao"], d.get("acao_botao"))
+
     def fechar(self, d=None):
         def f():
             if self.mundo:
@@ -322,7 +364,9 @@ def main():
     shutil.rmtree(os.path.join(n.RAIZ, "atualizacao"), ignore_errors=True)  # sobra da atualizacao anterior
     a = Agente()
     a.ver_versao()
-    n.abrir_jogo(a.servir(), a.token).wait()
+    jogo = n.abrir_jogo(a.servir(), a.token)
+    a.pad.ligar(jogo.pid)
+    jogo.wait()
     a.fechou = True
     while a.ocupado:
         threading.Event().wait(0.3)

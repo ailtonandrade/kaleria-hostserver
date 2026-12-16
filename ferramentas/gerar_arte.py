@@ -172,10 +172,11 @@ BOTOES = {"meusmundos": ("ouro", 400, 46, "Meus mundos", 21), "amigos": ("pedra"
           "regras": ("pedra", 99, 36, "Regras", 16), "salvar": ("ouro", 130, 36, "Salvar", 16),
           "municao": ("pedra", 164, 34, "Munição infinita", 16),
           "runas": ("pedra", 164, 34, "Runas infinitas", 16), "potions": ("pedra", 164, 34, "Potions infinitas", 16),
+          "padrao": ("pedra", 130, 36, "Voltar ao padrão", 16),
           "fora": ("pedra", 130, 36, "Outros países", 16)}
 PAINEIS = {"mundos": "Meus mundos", "novomundo": "Novo mundo", "regras": "Regras do mundo", "cafe": "Um café pro dev", "codigo": "Entrar com código", "personagens": "Quem vai jogar?",
            "novopersonagem": "Novo personagem", "espera": "Só um instante",
-           "amigos": "Jogar com amigos", "senha": "Este mundo tem senha", "convidar": "Chamar amigos"}
+           "amigos": "Jogar com amigos", "senha": "Este mundo tem senha", "convidar": "Chamar amigos", "controle": "Controle"}
 LARGOS = ("mundos", "amigos", "novomundo", "regras")
 
 
@@ -203,7 +204,7 @@ def fazer_fonte(nome, arquivo, tam):
                 f"  space-width: {max(3, round(f.getlength(' ')))}\n  spacing: 1 0\n")
 
 
-def botao_lateral(txt, tipo):
+def botao_lateral(txt, tipo, controle=False):
     """Botao do menu lateral, do tamanho do Store: solto em cima, apertado embaixo."""
     folha = Image.new("RGB", (108, 40))
     f = ImageFont.truetype(FONTES + "verdanab.ttf", 10)
@@ -213,7 +214,10 @@ def botao_lateral(txt, tipo):
         d.fontmode = "1"
         cor = TEXTO[tipo][e]
         x = (108 - 15 - d.textlength(txt, font=f)) // 2
-        for dx, tom in ((5, tuple(int(c * .6 + 60 * .4) for c in cor)), (0, cor)):  # duas pessoas
+        if controle:
+            d.rounded_rectangle((x, 6, x + 11, 13), 3, fill=cor)
+            d.point([(x + 3, 8), (x + 2, 9), (x + 3, 9), (x + 4, 9), (x + 3, 10), (x + 8, 8), (x + 9, 10)], fill=(8, 10, 14))
+        for dx, tom in () if controle else ((5, tuple(int(c * .6 + 60 * .4) for c in cor)), (0, cor)):  # duas pessoas
             d.ellipse((x + dx + 1, 5, x + dx + 4, 8), fill=tom)
             d.rectangle((x + dx, 10, x + dx + 5, 14), fill=tom)
         if tipo == "pedra":
@@ -247,6 +251,7 @@ def main():
                 d.text((w / 2, h / 2), t(txt), font=f, fill=TEXTO[tipo][e], anchor="mm")
                 b.save(os.path.join(pasta, f"{nome}_{e}.png"))
         botao_lateral(t("Chamar amigos"), "pedra").save(os.path.join(pasta, "lateral_fechado.png"))
+        botao_lateral(t("Controle"), "pedra", True).save(os.path.join(pasta, "lateral_controle.png"))
         botao_lateral(t("Mundo aberto"), "ouro").save(os.path.join(pasta, "lateral_aberto.png"))
     # QR do Pix: 4 pixels por quadradinho e a margem branca que os leitores exigem
     m = np.pad(np.array(pix.qr(pix.texto_pix())), 4)
