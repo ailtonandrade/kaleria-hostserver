@@ -11,8 +11,8 @@ PASTA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARTE = {
     "Meus mundos": "My worlds", "Jogar com amigos": "Play with friends", "Sair": "Quit", "Voltar ao mundo": "Back to the world",
     "Salvar e fechar o mundo": "Save and close the world", "Chamar amigos": "Invite friends", "Voltar": "Back", "Novo": "New",
-    "Jogar": "Play", "Criar": "Create", "Entrar": "Join", "Colar": "Paste", "Cavaleiro": "Knight", "Paladino": "Paladin",
-    "Mago": "Sorcerer", "Druida": "Druid", "Código": "Code", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
+    "Jogar": "Play", "Criar": "Create", "Entrar": "Join", "Colar": "Paste", "Knight": "Knight", "Paladin": "Paladin",
+    "Sorcerer": "Sorcerer", "Druid": "Druid", "Código": "Code", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
     "Liberar no Windows": "Allow in Windows", "Atualizar para nova versão": "Update to the new version", "Regras": "Rules",
     "Salvar": "Save", "Munição infinita": "Infinite ammo", "Runas infinitas": "Infinite runes", "Potions infinitas": "Infinite potions",
     "Controle": "Controller", "Voltar ao padrão": "Reset", "Outros países": "International", "Novo mundo": "New world", "Regras do mundo": "World rules", "Entrar com código": "Join with a code",
@@ -109,7 +109,7 @@ def gerar():
     t = re.sub(r"(?m)^(\s+text: )(.+)$", trocar, t).replace("/images/hostserver/", "/images/hostserver/en/").replace("/en/logo", "/logo").replace("/en/pix", "/pix")
     with open(os.path.join(PASTA, "hostserver_en.otui"), "w", encoding="cp1252", newline="") as f:
         f.write("// Gerado por ferramentas/textos.py a partir do hostserver.otui. Nao edite aqui.\n" + t)
-    todas = {**MENSAGENS, **{k: ARTE[k] for k in ("Cavaleiro", "Paladino", "Mago", "Druida")}}
+    todas = MENSAGENS
     with open(os.path.join(PASTA, "textos.lua"), "w", encoding="cp1252", newline="\n") as f:
         f.write("-- Gerado por ferramentas/textos.py. Nao edite aqui.\n"
                 f"PIX = {_lua(pix.texto_pix())}\n\nINGLES = {{\n"

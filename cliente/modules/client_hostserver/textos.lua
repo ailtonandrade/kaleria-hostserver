@@ -85,10 +85,6 @@ INGLES = {
     ['Senha errada.'] = 'Wrong password.',
     ['Este mundo tem senha.'] = 'This world has a password.',
     ['Erro interno no mundo do host.'] = 'Internal error in the host\'s world.',
-    ['Cavaleiro'] = 'Knight',
-    ['Paladino'] = 'Paladin',
-    ['Mago'] = 'Sorcerer',
-    ['Druida'] = 'Druid',
 }
 
 PADROES = {

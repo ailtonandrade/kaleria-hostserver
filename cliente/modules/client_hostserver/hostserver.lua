@@ -7,7 +7,7 @@ local DOAR_FORA = ''
 local tela, telaAntes, vocacao, pedido = 'menu', 'menu', 4, 0
 local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '', controle = { tipo = '', botoes = {}, mapa = {} } }, false
 
-local VOCACOES = { 'Mago', 'Druida', 'Paladino', 'Cavaleiro', 'Mago', 'Druida', 'Paladino', 'Cavaleiro' }
+local VOCACOES = { 'Sorcerer', 'Druid', 'Paladin', 'Knight', 'Sorcerer', 'Druid', 'Paladin', 'Knight' }
 local TELAS = { 'mundos', 'amigos', 'senha', 'novomundo', 'codigo', 'personagens', 'novopersonagem', 'espera', 'cafe' }
 
 -- As telas existem em portugues e ingles (textos.lua); os outros idiomas do cliente usam o ingles

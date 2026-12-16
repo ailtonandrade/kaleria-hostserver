@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.3.1"  # montar.ps1 le daqui
+VERSAO = "0.3.2"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -172,10 +172,21 @@ class Banco:
             env={**os.environ, "MYSQL_PWD": self.senha if senha is None else senha}, creationflags=SEM_JANELA)
 
     def sql(self, q):
-        r = self._cliente("mysql.exe", "-N", "-B", "--default-character-set=utf8mb4", "otserv", entrada=q)
-        if r.returncode:
-            raise RuntimeError(r.stderr.strip())
-        return [linha.split("\t") for linha in r.stdout.splitlines()]
+        # No Windows a saida do mysql.exe as vezes se perde, sem erro, quando ha varios abertos. Para uma
+        # consulta, vazio pareceria "nao existe": a marca no fim mostra que veio tudo, e ler de novo nao faz mal
+        ler = q.lstrip()[:6].upper() == "SELECT"
+        if ler:
+            q = q.rstrip().rstrip(";") + ";\nSELECT 'FIM-DA-LISTA';"
+        for _ in range(6):
+            r = self._cliente("mysql.exe", "-N", "-B", "--default-character-set=utf8mb4", "otserv", entrada=q)
+            if r.returncode:
+                raise RuntimeError(r.stderr.strip())
+            linhas = [linha.split("\t") for linha in r.stdout.splitlines()]
+            if not ler:
+                return linhas
+            if linhas and linhas[-1] == ["FIM-DA-LISTA"]:
+                return linhas[:-1]
+        raise RuntimeError("O banco não respondeu.")
 
     def ligar(self):
         if ouvindo(PORTA_BANCO):
