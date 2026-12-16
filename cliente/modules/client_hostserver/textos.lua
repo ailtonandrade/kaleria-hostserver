@@ -18,6 +18,9 @@ INGLES = {
     ['Senha (se quiser)'] = 'Password (optional)',
     ['Código copiado!'] = 'Code copied!',
     ['Senha errada. Tente de novo:'] = 'Wrong password. Try again:',
+    ['Abra o mundo e aponte\na câmera do celular\npara o código que vai\naparecer aqui.'] = 'Open the world and point\nyour phone\'s camera at\nthe code that will\nshow up here.',
+    ['Preparando o celular...\nNa primeira vez demora\nalguns segundos.'] = 'Getting it ready...\nThe first time takes\na few seconds.',
+    ['Aponte a câmera.\nNo aviso de segurança,\ntoque em detalhes\ne continue.'] = 'Scan the code.\nOn the security warning,\ntap details and\ncontinue.',
     ['Chamar amigos para este mundo'] = 'Invite friends to this world',
     ['Controle'] = 'Controller',
     ['Trocar os botões do controle'] = 'Change the controller buttons',
@@ -90,5 +93,6 @@ INGLES = {
 PADROES = {
     { '^Esse mundo está cheio%. O limite é de (%d+) jogadores%.$', 'This world is full. The limit is %1 players.' },
     { '^Baixando a atualização: (%d+)%%$', 'Downloading the update: %1%%' },
+    { '^O celular não vai funcionar agora: (.*)$', 'Phones won\'t work right now: %1' },
     { '^Erro inesperado: (.*)$', 'Unexpected error: %1' },
 }

@@ -11,9 +11,10 @@ Um servidor baseado em OpenTibia que funciona como um mundo do Minecraft: você 
 | `controle.py` | Lê controles de Xbox e PlayStation e aperta as teclas do jogo |
 | `nucleo.py` | Liga banco e servidor, anuncia o mundo na rede, controla senha e limite, copia personagens |
 | `cliente/modules/client_hostserver` | Tela inicial, lista de mundos e janela Chamar amigos |
+| `navegador/` | Versão para o celular: página, HUD de toque, ponte HTTPS e QR code |
 | `ferramentas/` | Desenha logo, botões e o tema da HUD (precisa de Pillow e numpy) |
 
-Portas, só na rede local: TCP 7171, 7172 e 8088; UDP 8089.
+Portas, só na rede local: TCP 7171, 7172, 8088 e 8450 (celular); UDP 8089.
 
 ## Montar o projeto
 
@@ -25,6 +26,10 @@ O repositório tem só o código deste projeto. O resto vem dos projetos origina
 4. `downloads/otclient-src.zip`: código do OTClient 4.2, usado pelo tema
 5. `python ferramentas/tema.py` e `python ferramentas/gerar_arte.py`
 6. `instalador/montar.ps1` gera o instalador em `saida/` (precisa do Inno Setup 6)
+
+## Celular
+
+`navegador/motor/` tem o OTClient 4.2 compilado para o navegador (`otclient.js` e `otclient.wasm`), sem mudanças; os ajustes são feitos por `montar_web.py`. Os gráficos não vêm junto: na primeira vez, cada PC monta o próprio pacote em `celular/`, com os arquivos do cliente instalado nele. Não publique essa pasta: ela tem os gráficos e a chave do certificado.
 
 ## Lançar uma versão
 

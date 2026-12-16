@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import controle
 import nucleo as n
+from navegador import celular
 
 JOGADOR = os.path.join(n.RAIZ, "jogador.json")      # identidade deste PC, criada sozinha
 COPIAS = os.path.join(n.RAIZ, "personagens")        # copias dos meus personagens, para levar a outros mundos
@@ -31,6 +32,7 @@ class Agente:
         self.ir, self.ir_id = None, 0
         self.rede = True
         self.nova, self.instalador, self.fechou = None, "", False
+        self.abriu_id, self.celular = 0, celular.Celular(n.raiz_curta(), os.path.join(n.RAIZ, "celular"), n.VERSAO)
         self.pad = controle.Controle(os.path.join(n.RAIZ, "controle.json"))
         self.trava, self.token = threading.Lock(), secrets.token_hex(16)
         os.makedirs(COPIAS, exist_ok=True)
@@ -109,7 +111,8 @@ class Agente:
                 "mundos": meus, "outros": outros, "aberto": self.mundo.nome if self.mundo else "", "codigo": self.meu_codigo(),
                 "sala": self.sala, "salaId": self.sala_id, "ir": self.ir, "irId": self.ir_id,
                 "publico": bool(self.mundo and self.mundo.publico), "senhaMundo": self.mundo.senha if self.mundo else "", "rede": self.rede,
-                "maximo": self.mundo.maximo if self.mundo else 0,
+                "maximo": self.mundo.maximo if self.mundo else 0, "abriuId": self.abriu_id,
+                "celular": {"qr": self.celular.qr, "preparando": self.celular.preparando},
                 "pede": self.pede, "pedeId": self.pede_id,
                 "versaoNova": self.nova["versao"] if self.nova else "", "sair": bool(self.instalador),
                 "controle": {"tipo": self.pad.tipo, "botoes": sorted(self.pad.botoes), "mapa": self.pad.mapa}}
@@ -163,9 +166,9 @@ class Agente:
         id_, senha, nova, existe = n.escolher_senha(ip, self.login, self._senhas, self.senha)
         if nova:
             self._guardar_senha(id_, nova)
-        r = n.entrar(ip, self.login, senha, olhar=True, nova=nova, **acesso)
         if not existe and self.mundo and self.mundo.id == id_:
-            senha = self.mundo.senha_dono
+            senha = self.mundo.senha_dono  # antes de entrar: o mundo recusa o nome do dono com outra senha
+        r = n.entrar(ip, self.login, senha, olhar=True, nova=nova, **acesso)
         self.entrada = (id_, nova or senha)
         aqui = [{**p, "copia": "", "de": ""} for p in r["personagens"]]
         nomes = {p["nome"] for p in aqui}
@@ -221,6 +224,11 @@ class Agente:
                 self.mundo_nome = nome
                 m.hospedar()
                 self.mundo = m
+            # Abrir sem jogar: o mundo fica no ar para os amigos e o celular, com a senha e o maximo de antes
+            if d.get("so_abrir"):
+                self._chamar(self.mundo.senha, str(self.mundo.maximo or ""))
+                self.abriu_id += 1
+                return
             self._sala_do_codigo(self.meu_codigo())
         self.tarefa("Abrindo o mundo...", f)
 
@@ -268,10 +276,23 @@ class Agente:
     def novo(self, d):
         self.tarefa("Criando personagem...", lambda: self._entrar(novo={"nome": d.get("nome", ""), "vocacao": d.get("voc", 0)}))
 
+    def _chamar(self, senha, maximo):
+        m = self.mundo
+        m.chamar_amigos(senha, maximo)
+
+        def f():
+            try:
+                self.celular.ligar(n.ips_locais()[0], m.segredo.hex(), m.cartaz, n.PORTA_LOGIN, n.PORTA_JOGO)
+            except Exception as e:  # sem celular, o mundo continua aberto para os PCs
+                self.erro = f"O celular não vai funcionar agora: {e}"[:300]
+                self.erro_id += 1
+        if not self.celular.servidor:
+            threading.Thread(target=f, daemon=True).start()
+
     def chamar(self, d):
         def f():
             if self.mundo:
-                self.mundo.chamar_amigos(str(d.get("chave", "")), str(d.get("maximo", "")).strip())
+                self._chamar(str(d.get("chave", "")), str(d.get("maximo", "")).strip())
         self.tarefa("Abrindo para amigos...", f)
 
     def parar(self, d):
@@ -318,6 +339,7 @@ class Agente:
     def fechar(self, d=None):
         def f():
             if self.mundo:
+                self.celular.desligar()
                 self.mundo.fechar()
                 self.mundo = None
         self.tarefa("Salvando o mundo...", f)
@@ -371,6 +393,7 @@ def main():
     while a.ocupado:
         threading.Event().wait(0.3)
     if a.mundo:
+        a.celular.desligar()
         a.mundo.fechar()
     if a.instalador:
         n.instalar_atualizacao(a.instalador)

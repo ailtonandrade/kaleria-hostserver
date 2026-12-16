@@ -260,6 +260,19 @@ HS_regras < UIButton
   $disabled:
     image-source: /images/hostserver/regras_off
 
+HS_soabrir < UIButton
+  size: 504 36
+  image-source: /images/hostserver/soabrir_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/soabrir_hover
+
+  $on:
+    image-source: /images/hostserver/soabrir_ativo
+
+  $disabled:
+    image-source: /images/hostserver/soabrir_off
+
 HS_salvar < UIButton
   size: 130 36
   image-source: /images/hostserver/salvar_normal
@@ -373,7 +386,7 @@ HSPainel_senha < UIWidget
   visible: false
 
 HSPainel_mundos < UIWidget
-  size: 584 324
+  size: 584 366
   image-source: /images/hostserver/painel_mundos
   anchors.top: logo.bottom
   anchors.horizontalCenter: parent.horizontalCenter
@@ -588,7 +601,7 @@ HSControle < UIWidget
     margin-top: 266
 
 HSConvidar < UIWidget
-  size: 484 324
+  size: 724 364
   image-source: /images/hostserver/painel_convidar
   focusable: true
   anchors.centerIn: parent
@@ -666,33 +679,60 @@ HSConvidar < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 32
-    margin-top: 264
+    margin-top: 304
 
   HS_parar
     id: parar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 177
-    margin-top: 264
+    margin-top: 304
 
   HS_abrir
     id: abrir
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 322
-    margin-top: 264
+    margin-top: 304
 
   HS_copiar
     id: copiar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 322
-    margin-top: 264
+    margin-top: 304
+
+  HSTexto
+    id: rotuloCelular
+    color: #e8bc62
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 494
+    margin-top: 52
+    text: Jogar pelo celular
+
+  UIWidget
+    id: qr
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 494
+    margin-top: 74
+    size: 185 185
+    phantom: true
+    image-smooth: false
+
+  HSTexto
+    id: dicaCelular
+    color: #aab3c6
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 494
+    margin-top: 84
 
 
 UIWidget
   id: hostServer
-  size: 600 530
+  size: 600 572
   anchors.centerIn: parent
   focusable: true
 
@@ -821,6 +861,13 @@ UIWidget
       anchors.left: parent.left
       margin-left: 406
       margin-top: 264
+
+    HS_soabrir
+      id: soAbrir
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 308
 
   HSPainel_amigos
     id: painel_amigos

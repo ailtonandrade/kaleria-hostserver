@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.3.2"  # montar.ps1 le daqui
+VERSAO = "0.4.0"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -664,8 +664,10 @@ def ficha_mundo(nome):
 
 def rede_liberada():
     """So consulta se a permissao criada pelo botao Liberar no Windows existe."""
-    return subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", "name=Kaleria HostServer"],
-                          creationflags=SEM_JANELA, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL).returncode == 0
+    r = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", "name=Kaleria HostServer"],
+                       creationflags=SEM_JANELA, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+    # A permissao feita antes da 0.4.0 nao tem a porta do celular: pede de novo
+    return r.returncode == 0 and b"8450" in r.stdout
 
 
 def _pedir_fim(pid, sinal):
@@ -865,6 +867,8 @@ class Mundo:
         self.busca = k
 
         def ouvir():
+            # Com o mundo aberto o PC nao dorme sozinho (so a tela apaga): os amigos e o celular cairiam. Vale ate esta thread acabar
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
             while self.busca is k:
                 try:
                     dados, quem = k.recvfrom(64)

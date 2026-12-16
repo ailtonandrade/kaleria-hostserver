@@ -1,0 +1,9 @@
+Module
+  name: client_hostserver
+  description: Entrada do Kaleria pelo navegador
+  author: Kaleria HostServer
+  sandboxed: true
+  scripts: [ hud, hostserver ]
+  dependencies: [ client_entergame, client_locales ]
+  @onLoad: init()
+  @onUnload: terminate()

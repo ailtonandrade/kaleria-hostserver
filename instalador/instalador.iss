@@ -70,6 +70,7 @@ Source: "Kaleria HostServer.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "nucleo.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "kaleria.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "controle.py"; DestDir: "{app}"; Flags: ignoreversion
+Source: "navegador\*"; DestDir: "{app}\navegador"; Excludes: "__pycache__"; Flags: ignoreversion recursesubdirs
 Source: "LEIA-ME.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "HOW-TO-PLAY.txt"; DestDir: "{app}"; Flags: ignoreversion
 #ifdef Leve
@@ -84,7 +85,7 @@ Source: "cliente\data\styles\30-miniwindow.otui"; DestDir: "{app}\cliente\data\s
 Source: "cliente\data\images\hostserver\*"; DestDir: "{app}\cliente\data\images\hostserver"; Flags: ignoreversion recursesubdirs
 Source: "cliente\data\images\clienticon.png"; DestDir: "{app}\cliente\data\images"; Flags: ignoreversion
 #else
-Source: "cliente\*"; DestDir: "{app}\cliente"; Excludes: "*.log,\data\sounds\1340,\modules\client\sounds"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "cliente\*"; DestDir: "{app}\cliente"; Excludes: "*.log,\data\sounds\1340,\modules\client\sounds,\data\celular"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "servidor\*"; DestDir: "{app}\servidor"; Excludes: "*.log,\config.lua"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; As taxas que a pessoa mudou continuam valendo depois de atualizar
 Source: "instalador\config.lua"; DestDir: "{app}\servidor"; Flags: onlyifdoesntexist
@@ -108,6 +109,9 @@ Filename: "{app}\Kaleria HostServer.exe"; Parameters: "--desinstalar"; Flags: wa
 [UninstallDelete]
 Type: files; Name: "{app}\servidor\data\scripts\creaturescripts\player\kaleria_inicio.lua"
 Type: filesandordirs; Name: "{app}\__pycache__"
+Type: filesandordirs; Name: "{app}\navegador\__pycache__"
+Type: filesandordirs; Name: "{app}\celular"
+Type: filesandordirs; Name: "{app}\cliente\data\celular"
 Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\atualizacao"
 Type: files; Name: "{app}\cliente\otclient.log"

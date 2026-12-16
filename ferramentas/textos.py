@@ -13,6 +13,7 @@ ARTE = {
     "Salvar e fechar o mundo": "Save and close the world", "Chamar amigos": "Invite friends", "Voltar": "Back", "Novo": "New",
     "Jogar": "Play", "Criar": "Create", "Entrar": "Join", "Colar": "Paste", "Knight": "Knight", "Paladin": "Paladin",
     "Sorcerer": "Sorcerer", "Druid": "Druid", "Código": "Code", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
+    "Só abrir, sem entrar no jogo": "Just open it, without playing here",
     "Liberar no Windows": "Allow in Windows", "Atualizar para nova versão": "Update to the new version", "Regras": "Rules",
     "Salvar": "Save", "Munição infinita": "Infinite ammo", "Runas infinitas": "Infinite runes", "Potions infinitas": "Infinite potions",
     "Controle": "Controller", "Voltar ao padrão": "Reset", "Outros países": "International", "Novo mundo": "New world", "Regras do mundo": "World rules", "Entrar com código": "Join with a code",
@@ -21,7 +22,7 @@ ARTE = {
 }
 # Textos do hostserver.otui
 TELA = {
-    "Máximo de jogadores": "Maximum players", "Vazio = sem limite": "Empty = no limit", "Senha": "Password", "Nome do mundo": "World name",
+    "Jogar pelo celular": "Play on your phone", "Máximo de jogadores": "Maximum players", "Vazio = sem limite": "Empty = no limit", "Senha": "Password", "Nome do mundo": "World name",
     "Gold inicial": "Starting gold", "1 é o normal.": "1 is normal.", "Ataque": "Attack", "Vida": "Health", "Código do convite": "Invite code",
     "Nome": "Name", "Vocação": "Vocation", "até 999": "up to 999", "até 99": "up to 99", "até 5": "up to 5",
     "Pix (Brasil)": "Pix (Brazil only)", "Aponte a câmera": "Scan it with", "do app do banco.": "your bank app.",
@@ -37,6 +38,9 @@ MENSAGENS = {
     "Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.": "Your friends will see the world on their list,\non the same network as you.",
     "Se não aparecer na lista, mande o código:": "If it's not on their list, send the code:", "Senha (se quiser)": "Password (optional)",
     "Código copiado!": "Code copied!", "Senha errada. Tente de novo:": "Wrong password. Try again:",
+    "Abra o mundo e aponte\na câmera do celular\npara o código que vai\naparecer aqui.": "Open the world and point\nyour phone's camera at\nthe code that will\nshow up here.",
+    "Preparando o celular...\nNa primeira vez demora\nalguns segundos.": "Getting it ready...\nThe first time takes\na few seconds.",
+    "Aponte a câmera.\nNo aviso de segurança,\ntoque em detalhes\ne continue.": "Scan the code.\nOn the security warning,\ntap details and\ncontinue.",
     "Chamar amigos para este mundo": "Invite friends to this world",
     # controle
     "Controle": "Controller", "Trocar os botões do controle": "Change the controller buttons",
@@ -92,6 +96,7 @@ MENSAGENS = {
 PADROES = {
     r"^Esse mundo está cheio%. O limite é de (%d+) jogadores%.$": "This world is full. The limit is %1 players.",
     r"^Baixando a atualização: (%d+)%%$": "Downloading the update: %1%%",
+    r"^O celular não vai funcionar agora: (.*)$": "Phones won't work right now: %1",
     r"^Erro inesperado: (.*)$": "Unexpected error: %1",
 }
 

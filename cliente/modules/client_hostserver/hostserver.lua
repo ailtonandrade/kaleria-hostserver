@@ -5,7 +5,7 @@ local salvando, espaco, cafe, idioma, controle, controleCanto, controleBotao
 -- Pagina de doacao para fora do Brasil (Ko-fi, PayPal...). Vazio = o botao nao aparece
 local DOAR_FORA = ''
 local tela, telaAntes, vocacao, pedido = 'menu', 'menu', 4, 0
-local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '', controle = { tipo = '', botoes = {}, mapa = {} } }, false
+local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '', celular = { qr = '', preparando = false }, controle = { tipo = '', botoes = {}, mapa = {} } }, false
 
 local VOCACOES = { 'Sorcerer', 'Druid', 'Paladin', 'Knight', 'Sorcerer', 'Druid', 'Paladin', 'Knight' }
 local TELAS = { 'mundos', 'amigos', 'senha', 'novomundo', 'codigo', 'personagens', 'novopersonagem', 'espera', 'cafe' }
@@ -195,6 +195,16 @@ local function desenharConvidar()
     for _, id in ipairs({ 'codigo', 'parar', 'copiar' }) do c(id):setVisible(aberto) end
     for _, id in ipairs({ 'senha', 'abrir', 'maximo', 'rotuloMaximo', 'dica' }) do c(id):setVisible(not aberto) end
     c('liberar'):setVisible(aberto and not estado.rede)
+    local cel = aberto and estado.celular or { qr = '' }
+    c('qr'):setVisible(cel.qr ~= '')
+    if cel.qr ~= '' and c('qr').nome ~= cel.qr then
+        c('qr').nome = cel.qr
+        c('qr'):setImageSource('/celular/' .. cel.qr)
+    end
+    c('dicaCelular'):setMarginTop(cel.qr ~= '' and 268 or 84)
+    c('dicaCelular'):setText(T(cel.qr ~= '' and 'Aponte a câmera.\nNo aviso de segurança,\ntoque em detalhes\ne continue.'
+        or cel.preparando and 'Preparando o celular...\nNa primeira vez demora\nalguns segundos.'
+        or 'Abra o mundo e aponte\na câmera do celular\npara o código que vai\naparecer aqui.'))
 end
 
 function abrirConvidar()
@@ -343,6 +353,9 @@ local function atualizar(e)
         entrarNoJogo(e.ir)
     elseif e.salaId ~= antes.salaId then
         ir('personagens')
+    elseif e.abriuId ~= antes.abriuId then
+        ir('menu')
+        abrirConvidar()
     elseif not e.ocupado and tela == 'espera' then
         ir('menu')
     elseif tela == 'amigos' then
@@ -551,6 +564,10 @@ function init()
         end
     end
     w('jogarMundo').onClick = jogarMundo
+    w('soAbrir').onClick = function()
+        local linha = w('listaMundos'):getFocusedChild()
+        if linha then enviar('mundo', { mundo = linha.dados.nome, so_abrir = true }) end
+    end
     w('criarMundo').onClick = function() enviar('mundo', { mundo = w('nomeMundo'):getText(), criar = true, regras = lerRegras() }) end
     w('colar').onClick = function() w('campoCodigo'):setText(g_window.getClipboardText()) end
     w('entrarCodigo').onClick = function() enviar('codigo', { codigo = w('campoCodigo'):getText() }) end

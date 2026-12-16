@@ -1,0 +1,151 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0d142e"><link rel="icon" href="/icone.png"><link rel="apple-touch-icon" href="/icone.png"><title>Kaleria</title>
+<style>
+html,body{margin:0;height:100%;background:#0d142e;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;image-rendering:pixelated;touch-action:none}
+#title-text{position:absolute;top:0;left:0;opacity:0;pointer-events:none}
+#tela,#espera{position:absolute;inset:0;display:flex;align-items:center;justify-content:safe center;box-sizing:border-box;color:#e8ecf8;
+ --serifa:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-family:var(--serifa);
+ background:linear-gradient(180deg,rgba(13,20,46,.1),rgba(13,20,46,.35) 38%,rgba(10,16,40,.93) 82%),url(/fundo.png) 38% 50%/cover #0d142e;
+ padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 18px) calc(env(safe-area-inset-left,0px) + 16px)}
+#tela{z-index:3;flex-direction:column;overflow:auto}
+#tela *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.logo{width:min(84vw,360px);display:block;filter:drop-shadow(0 6px 14px rgba(6,10,30,.7))}
+#tela .logo{margin:auto 0 10px;min-height:0}
+#cartao{position:relative;width:100%;max-width:372px;margin-bottom:auto;padding:0 16px 16px;background:linear-gradient(180deg,rgba(29,43,92,.93),rgba(15,23,54,.96));border:1px solid #5069b4;box-shadow:inset 0 1px 0 rgba(176,198,255,.22),0 14px 40px rgba(4,8,24,.65)}
+/* cantoneiras douradas, as mesmas das janelas do PC */
+#cartao::before{content:"";position:absolute;inset:-2px;pointer-events:none;--c:#e0a94a;background:
+ linear-gradient(var(--c),var(--c)) 0 0/16px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 16px,linear-gradient(var(--c),var(--c)) 100% 0/16px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 16px,
+ linear-gradient(var(--c),var(--c)) 0 100%/16px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 16px,linear-gradient(var(--c),var(--c)) 100% 100%/16px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 16px;background-repeat:no-repeat}
+#cartao h1{margin:0 -16px 14px;padding:11px 0 10px;text-align:center;font-size:19px;line-height:1.2;color:#f0c469;background:rgba(9,14,36,.6);border-bottom:1px solid #c9983e}
+#nome,#chave{display:block;width:100%;height:48px;padding:0 14px;font:18px var(--serifa);color:#fff;background:#0a1026;border:1px solid #5069b4;border-radius:3px;outline:0;text-align:center;-webkit-appearance:none}
+#nome:focus,#chave:focus{border-color:#f0c469;box-shadow:0 0 0 1px #f0c469}
+#chave{display:none;margin-top:10px}
+#nome::placeholder,#chave::placeholder{color:#8e9cc6}
+#voc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#voc button{display:flex;align-items:center;gap:9px;height:50px;padding:0 10px;font:600 16px var(--serifa);color:#dfe5f6;background:linear-gradient(180deg,#31478f,#1b2856);border:1px solid #4a62ab;border-radius:3px;box-shadow:inset 0 1px 0 rgba(176,198,255,.25)}
+#voc img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
+#voc button[aria-pressed=true]{color:#ffe3a3;border-color:#f0c469;background:linear-gradient(180deg,#4a6ad0,#263c8c);box-shadow:0 0 0 1px #f0c469,inset 0 1px 0 rgba(200,215,255,.35)}
+#ir{position:relative;overflow:hidden;display:block;width:100%;height:54px;margin-top:14px;font:700 20px var(--serifa);color:#241703;background:linear-gradient(180deg,#f0c469,#b97c2b);border:1px solid #ffe3a3;border-radius:3px;box-shadow:0 0 0 1px #1a1204,0 4px 14px rgba(4,8,24,.5)}
+#ir:active:enabled{filter:brightness(1.12);transform:translateY(1px)}
+#ir:disabled{color:#e8ecf8;background:linear-gradient(90deg,#b9822f var(--p,0%),#17214a 0);border-color:#5069b4;text-shadow:0 1px 3px #0a1026;font-size:17px}
+#aviso{min-height:20px;margin-top:10px;text-align:center;font:500 14px/1.4 system-ui,-apple-system,sans-serif;color:#a7b4d8}
+#aviso.ruim{color:#ffab9c}
+#lista{display:none;max-height:236px;overflow:auto;overscroll-behavior:contain}
+#lista button,#outro{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:5px 12px;margin-bottom:8px;text-align:left;font:600 17px/1.2 var(--serifa);color:#dfe5f6;background:linear-gradient(180deg,#31478f,#1b2856);border:1px solid #4a62ab;border-radius:3px;box-shadow:inset 0 1px 0 rgba(176,198,255,.25)}
+#lista button[aria-pressed=true]{color:#ffe3a3;border-color:#f0c469;background:linear-gradient(180deg,#4a6ad0,#263c8c)}
+#lista img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
+#lista small{display:block;font:500 13px system-ui,sans-serif;color:#a7b4d8}
+#outro{display:none;justify-content:center;min-height:44px;margin:10px 0 0;font-size:16px;background:none;border-style:dashed;box-shadow:none}
+#tela.escolha #lista{display:block}
+#tela.escolha :is(#nome,#voc){display:none}
+#tela.tem #outro{display:flex}
+#espera{z-index:1;flex-direction:column;justify-content:center;gap:22px;font-size:18px}
+#espera i{width:150px;height:4px;border-radius:2px;overflow:hidden;background:#0a1026}
+#espera i::after{content:"";display:block;width:45%;height:100%;background:#f0c469;animation:vai 1.1s infinite ease-in-out alternate}
+#espera button{height:48px;padding:0 26px;font:700 18px var(--serifa);color:#241703;background:linear-gradient(180deg,#f0c469,#b97c2b);border:1px solid #ffe3a3;border-radius:3px}
+@keyframes vai{to{transform:translateX(122%)}}
+@media (orientation:landscape) and (max-height:560px){
+ #tela{flex-direction:row;justify-content:center;gap:4vw;background-position:50% 30%}
+ #tela .logo{width:min(40vw,360px);margin:auto 0}
+ #cartao{width:min(46vw,372px);margin:auto 0;padding-bottom:10px}
+ #cartao h1{font-size:16px;padding:6px 0 5px;margin-bottom:9px}
+ #lista{max-height:112px}#lista button{min-height:46px;margin-bottom:6px}#outro{min-height:36px;margin-top:7px}#nome{height:40px}#voc{gap:6px;margin-top:7px}#voc button{height:38px}#voc img{width:28px;height:28px}#ir{height:44px;margin-top:9px}#aviso{margin-top:6px}
+}
+</style><link rel="stylesheet" href="/hud.css"></head><body><div id="title-text" contenteditable virtualkeyboardpolicy="manual"></div>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="tela"><img class="logo" src="/logo.png" alt="Kaleria HostServer">
+<div id="cartao"><h1 id="titulo">Novo personagem</h1><input id="nome" maxlength="28" placeholder="Nome do personagem" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+<div id="lista"></div><div id="voc"><button data-v="4" aria-pressed="true"><img src="/item/3264-1.png" alt="">Knight</button><button data-v="3" aria-pressed="false"><img src="/item/3277-1.png" alt="">Paladin</button><button data-v="1" aria-pressed="false"><img src="/item/3074-1.png" alt="">Sorcerer</button><button data-v="2" aria-pressed="false"><img src="/item/3066-1.png" alt="">Druid</button></div>
+<input id="chave" type="password" maxlength="28" placeholder="Senha do mundo" autocomplete="off"><button id="ir" disabled>Carregando...</button><button id="outro"></button><div id="aviso"></div></div></div>
+<script>
+// Se algo falhar no aparelho, avisa na tela e conta para o PC que hospeda
+{let n=0;window.ultimas=[];window.contar=t=>{if(n++<8)fetch('/erro',{method:'POST',body:(t+' | '+navigator.userAgent).slice(0,900)}).catch(()=>{})}
+const falha=t=>{contar(t);const a=document.getElementById('aviso');if(a){a.className='ruim';a.textContent=/memory|allocat/i.test(t)?'Este aparelho não tem memória livre para o jogo.':'Algo deu errado. Recarregue a página.'}}
+addEventListener('error',e=>{if(e.message)falha(e.message)});addEventListener('unhandledrejection',e=>falha(String(e.reason)));window.falhou=falha
+if(!crossOriginIsolated)falha('sem isolamento, seguro='+isSecureContext)}
+</script><script src="/hud.js"></script><script>
+{const Nativo=WebSocket;
+window.$k=id=>document.getElementById(id);const canvas=$k('canvas'),aviso=window.aviso=(t,ruim)=>{const a=$k('aviso');if(a){a.textContent=t;a.className=ruim?'ruim':''}}
+// O proprio botao mostra o download enchendo
+window.botao=(t,livre,p)=>{const b=$k('ir');if(b){b.textContent=t;b.disabled=!livre;b.style.setProperty('--p',(p||0)+'%')}}
+const celular=matchMedia('(pointer:coarse)').matches||/android|iphone|ipad/i.test(navigator.userAgent)||new URLSearchParams(location.search).has('celular')
+let voc=4
+document.querySelectorAll('#voc button').forEach(b=>b.onclick=()=>{voc=+b.dataset.v;document.querySelectorAll('#voc button').forEach(x=>x.setAttribute('aria-pressed',x===b))})
+// O cliente sempre pede wss://mundo:7172; tudo passa pela mesma porta desta pagina
+window.WebSocket=function(u,p){return new Nativo((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogo',p)};window.WebSocket.prototype=Nativo.prototype
+// O aparelho guarda so a chave da conta; os personagens moram no mundo do host
+// Cada mundo tem a sua chave: o mesmo endereco pode abrir mundos diferentes
+let eu=null,meus=[],criando=true,lugar=''
+// O que vem depois do # no QR vale como convite e dispensa a senha do mundo
+const convite=(location.hash.match(/^#([0-9a-f]{12})$/)||[])[1]||''
+const guardar=()=>localStorage.setItem(lugar,JSON.stringify(eu))
+const achar=async()=>{
+  if(lugar)return
+  let m
+  try{m=await(await fetch('/mundo')).json()}catch{throw'Não achei o mundo. Veja se o PC que hospeda está com ele aberto.'}
+  lugar='kaleria:'+m.id;eu=JSON.parse(localStorage.getItem(lugar)||'null');criando=!eu}
+const pedir=async(d,r0)=>{
+  let r
+  try{r=await(await fetch('/entrar',{method:'POST',body:JSON.stringify({login:eu.login,senha:eu.senha,segredo:r0?'':convite,chave:$k('chave').value,...d})})).json()}catch{throw'Não achei o mundo. Veja se o PC que hospeda está com ele aberto.'}
+  if(r.precisaSenha){$k('chave').style.display='block';$k('chave').focus()}
+  // Convite de antes, de um QR velho: tenta sem ele, e ai quem manda e a senha do mundo
+  if(r.erro&&!r0&&/código/.test(r.erro))return pedir(d,1)
+  if(r.erro)throw r.erro
+  return r}
+const VOC=['','Sorcerer','Druid','Paladin','Knight','Master Sorcerer','Elder Druid','Royal Paladin','Elite Knight'],ARMA=[0,3074,3066,3277,3264]
+function mostrar(){
+  if(!$k('tela'))return
+  $k('tela').className=(criando?'':'escolha ')+(meus.length?'tem':'')
+  $k('titulo').textContent=criando?'Novo personagem':'Escolha o personagem'
+  $k('outro').textContent=criando?'Voltar para os meus personagens':'+ Novo personagem'
+  $k('lista').replaceChildren(...meus.map(m=>{
+    const b=document.createElement('button'),i=new Image(),s=document.createElement('span'),d=document.createElement('small')
+    i.src='/item/'+(ARMA[(m.voc-1)%4+1]||3264)+'-1.png';i.alt='';s.textContent=m.nome;d.textContent=(VOC[m.voc]||'')+', nível '+m.level
+    s.append(d);b.append(i,s);b.setAttribute('aria-pressed',m.nome===eu.nome);b.onclick=()=>{eu.nome=m.nome;guardar();aviso('');mostrar()}
+    return b}))}
+async function buscar(){
+  try{meus=(await pedir({olhar:true})).personagens
+    if(!meus.length)criando=true
+    else if(!meus.some(m=>m.nome===eu.nome))eu.nome=meus[0].nome
+  }catch(e){meus=[{nome:eu.nome,voc:0,level:'?'}];aviso(e,1)}
+  mostrar()}
+$k('outro').onclick=()=>{criando=!criando;aviso('');mostrar()}
+mostrar();achar().then(()=>{mostrar();if(eu)return buscar()}).catch(e=>aviso(String(e),1))
+$k('nome').oninput=()=>{if($k('aviso').className)aviso('')}
+$k('nome').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('')
+$k('ir').onclick=async()=>{
+  if(criando&&!$k('nome').value.trim()){aviso('Escolha um nome para o seu personagem.',1);return $k('nome').focus()}
+  aviso('');botao('Entrando...')
+  try{
+    await achar()
+    if(criando){
+      const nova=!eu
+      if(nova)eu={login:'web-'+hex(8),senha:hex(12)}
+      try{
+        const r=await pedir({novo:{nome:$k('nome').value,vocacao:voc}})
+        if(nova)eu.login+='@local'
+        eu.nome=r.nome;guardar();criando=false
+      }catch(e){if(nova)eu=null;throw e}
+    }
+    const s={...eu,celular:celular?'1':'0',esquema:location.protocol.slice(0,-1),host:location.hostname,porta:location.port||(location.protocol==='https:'?'443':'80')}
+    let lua='KALERIA_WEB={'+Object.entries(s).map(([k,v])=>{if(!/^[A-Za-z0-9@._' -]*$/.test(v))throw'Nome inválido.';return k+'="'+v+'"'}).join(',')+'}\n'
+    lua+="local env=os.getenv\nos.getenv=function(k) if k=='TL_IDIOMA' then return 'pt' end return env(k) end\n"
+    // Mais pontos que a tela: texto nitido e janelas do cliente cabendo no celular
+    if(celular)Module.escala=Math.min(3,Math.max(1,760/Math.min(innerWidth,innerHeight)))
+    FS.writeFile('/kaleria_web.lua',lua)
+    if(celular){contar('entrou '+innerWidth+'x'+innerHeight+' x'+devicePixelRatio);Hud.iniciar(eu.nome);document.body.insertAdjacentHTML('beforeend','<div id="espera"><img class="logo" src="/logo.png" alt=""><span>Entrando no mundo...</span><i></i></div>')
+      // Se emperrar, ninguem fica preso nesta tela
+      setTimeout(()=>{const e=$k('espera');if(!e)return;contar('demorou: '+ultimas.join(' / '));e.querySelector('span').textContent='Está demorando mais que o normal.'
+        const b=document.createElement('button');b.textContent='Tentar de novo';b.onclick=()=>location.reload();e.append(b)},40000)}
+    $k('tela').remove();canvas.focus();callMain()
+    for(const t of['touchstart','touchmove','touchend'])canvas.addEventListener(t,e=>e.preventDefault(),{passive:false})
+    document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey&&e.key==='v')return;if(!e.ctrlKey&&e.key.length===1)canvas.dispatchEvent(new KeyboardEvent('keypress',e));e.preventDefault()})
+  }catch(e){$k('tela')&&aviso(typeof e==='string'?e:'Não deu certo. Tente de novo.',1);console.error(e);botao('Jogar',1)}
+}
+}
+var Module={canvas:$k('canvas'),locateFile:e=>'/'+e,escala:1,print:(...a)=>{const t=a.join(' ');if(!Hud.receber(t)){console.log(t);ultimas.push(t.slice(26,140));if(ultimas.length>5)ultimas.shift()}},printErr:(...a)=>console.warn(a.join(' ')),onAbort:e=>falhou('abort '+e),
+ preRun:[()=>{addRunDependency('syncfs');if(!FS.analyzePath('/user').exists)FS.mkdir('/user');FS.mount(IDBFS,{autoPersist:true},'/user');FS.syncfs(true,()=>removeRunDependency('syncfs'))}],postRun:[],monitorRunDependencies(){},
+ setStatus(t){const m=/\((\d+)\/(\d+)\)/.exec(t);if(!$k('tela'))return;if(m){const p=Math.floor(m[1]*100/m[2]);botao('Baixando o jogo '+p+'%',0,p);aviso('Só demora na primeira vez.')}else if(t.includes('Running')){aviso('');botao('Jogar',1)}}}
+</script><script async src="/otclient.js"></script></body></html>

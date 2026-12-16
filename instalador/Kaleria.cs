@@ -34,7 +34,7 @@ static class Programa
         Netsh("delete rule name=\"" + Nome + "\"");
         if (!liberar) return 0;
         string regra = "add rule name=\"" + Nome + "\" dir=in action=allow remoteip=192.168.0.0/16,10.0.0.0/8,172.16.0.0/12 profile=any ";
-        int r = Netsh(regra + "protocol=TCP localport=7171,7172,8088");   // jogo e entrada no mundo
+        int r = Netsh(regra + "protocol=TCP localport=7171,7172,8088,8450");   // jogo, entrada no mundo e celular
         return r != 0 ? r : Netsh(regra + "protocol=UDP localport=8089"); // lista de mundos dos amigos
     }
 

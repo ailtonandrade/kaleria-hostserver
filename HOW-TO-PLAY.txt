@@ -34,6 +34,19 @@ INVITE FRIENDS
 3. First time only: click "Allow in Windows" and accept the prompt.
 Your friend clicks "Play with friends" and picks your world. If it isn't listed, send the code.
 
+OPEN WITHOUT PLAYING
+In My worlds, click "Just open it, without playing here". The world stays open for friends and phones.
+You can minimize the game, but don't close it.
+
+PLAY ON YOUR PHONE
+1. The phone must be on the same Wi-Fi as the PC that opened the world. Nothing to install on it.
+2. In "Invite friends", with the world open, scan the QR code. Whoever scans it gets in without the password.
+3. The browser warns that the connection isn't private, because the certificate is made on your own PC.
+   Tap details (or advanced) and continue.
+4. The first time, the phone downloads about 135 MB from your PC, not from the internet.
+The phone screens are in Portuguese for now.
+If you had already clicked "Allow in Windows", click it once more: phones need it.
+
 UPDATE
 When a new version is out, an update button shows up on the first screen. Your worlds are kept.
 To know that, the game asks GitHub when it opens. Without internet, it opens normally.

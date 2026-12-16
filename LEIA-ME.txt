@@ -57,6 +57,19 @@ Seu amigo clica em "Jogar com amigos" e escolhe seu mundo. Se não aparecer, man
 Até você fazer isso, o mundo é só seu. Fechar o jogo salva e fecha o mundo.
 Quem já jogou no seu mundo entra de novo sem a senha, quando ele estiver aberto.
 
+ABRIR SEM JOGAR
+Em Meus mundos, clique em "Só abrir, sem entrar no jogo". O mundo fica aberto para os amigos e o celular.
+Pode minimizar, mas não feche o jogo nem a tampa do notebook. Para encerrar: "Salvar e fechar o mundo".
+
+JOGAR PELO CELULAR
+1. O celular precisa estar no mesmo Wi-Fi do PC que abriu o mundo. Não precisa instalar nada nele.
+2. Em "Chamar amigos", com o mundo aberto, aponte a câmera para o QR code. Quem lê o QR entra sem a senha.
+3. O navegador avisa que a conexão não é particular, porque o certificado é feito no seu próprio PC.
+   Toque em detalhes (ou avançado) e continue.
+4. Na primeira vez o celular baixa uns 135 MB do seu PC, sem gastar internet.
+Seu personagem do celular fica no mundo. O acesso a ele fica guardado no navegador daquele celular.
+Quem já usava "Liberar no Windows" precisa clicar de novo uma vez, por causa do celular.
+
 LEVAR SEU PERSONAGEM
 Ao fechar um mundo seu, seus personagens ficam guardados. Ao entrar em outro mundo,
 eles aparecem na lista. Vai uma cópia; o original fica onde está.
