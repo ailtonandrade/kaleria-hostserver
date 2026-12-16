@@ -172,13 +172,14 @@ BOTOES = {"meusmundos": ("ouro", 400, 46, "Meus mundos", 21), "amigos": ("pedra"
           "regras": ("pedra", 99, 36, "Regras", 16), "salvar": ("ouro", 130, 36, "Salvar", 16),
           "municao": ("pedra", 164, 34, "Munição infinita", 16),
           "runas": ("pedra", 164, 34, "Runas infinitas", 16), "potions": ("pedra", 164, 34, "Potions infinitas", 16),
+          "copiarlink": ("pedra", 130, 36, "Copiar link", 16),
           "soabrir": ("pedra", 504, 36, "Só abrir, sem entrar no jogo", 16),
           "padrao": ("pedra", 130, 36, "Voltar ao padrão", 16),
           "fora": ("pedra", 130, 36, "Outros países", 16)}
 PAINEIS = {"mundos": "Meus mundos", "novomundo": "Novo mundo", "regras": "Regras do mundo", "cafe": "Um café pro dev", "codigo": "Entrar com código", "personagens": "Quem vai jogar?",
            "novopersonagem": "Novo personagem", "espera": "Só um instante",
            "amigos": "Jogar com amigos", "senha": "Este mundo tem senha", "convidar": "Chamar amigos", "controle": "Controle"}
-TAMANHOS = {"mundos": (560, 342), "amigos": (560, 300), "novomundo": (560, 300), "regras": (560, 300), "convidar": (700, 340)}
+TAMANHOS = {"mundos": (560, 342), "amigos": (560, 300), "novomundo": (560, 300), "regras": (560, 300), "convidar": (740, 380)}
 
 
 def fazer_fonte(nome, arquivo, tam):

@@ -5,7 +5,8 @@ import npcs
 S = os.path.dirname(os.path.abspath(__file__))
 
 
-def montar(raiz, site, motor=os.path.join(S, "motor")):
+def montar(raiz, site, motor=os.path.join(S, "motor"), avisar=lambda p: None):
+    """avisar recebe quanto ja foi feito, de 0 a 100."""
     jogo, base = os.path.join(raiz, "cliente"), motor
     shutil.rmtree(site, ignore_errors=True)
     os.makedirs(site)
@@ -14,22 +15,27 @@ def montar(raiz, site, motor=os.path.join(S, "motor")):
     def por(nome, dados):
         nonlocal pos
         saida.write(dados); arquivos.append({"filename": nome, "start": pos, "end": pos + len(dados)}); pos += len(dados)
+    lista = []
+    for topo in ("data", "modules", "mods"):
+        for d, ds, fs in os.walk(os.path.join(jogo, topo)):
+            ds.sort()
+            rel = "/" + os.path.relpath(d, jogo).replace("\\", "/")
+            if rel.startswith(("/data/sounds", "/data/celular")): continue
+            pastas.append(rel)
+            for f in sorted(fs):
+                nome = rel + "/" + f
+                if nome.startswith("/modules/client_hostserver/") or f.startswith(("minimap-", "satellite-")) or f.endswith(".ogg"): continue
+                lista.append((nome, os.path.join(d, f)))
     with open(os.path.join(site, "otclient.data"), "wb") as saida:
-        for topo in ("data", "modules", "mods"):
-            for d, ds, fs in os.walk(os.path.join(jogo, topo)):
-                ds.sort()
-                rel = "/" + os.path.relpath(d, jogo).replace("\\", "/")
-                if rel.startswith(("/data/sounds", "/data/celular")): continue
-                pastas.append(rel)
-                for f in sorted(fs):
-                    nome = rel + "/" + f
-                    if nome.startswith("/modules/client_hostserver/") or f.startswith(("minimap-", "satellite-")) or f.endswith(".ogg"): continue
-                    por(nome, open(os.path.join(d, f), "rb").read())
+        for i, (nome, caminho) in enumerate(lista):
+            por(nome, open(caminho, "rb").read())
+            avisar(90 * (i + 1) // len(lista))
         for nome, f in extra.items(): por(nome, open(os.path.join(S, f), "rb").read())
         por("/modules/client_hostserver/hud.lua", open(os.path.join(S, "hud.lua"), "rb").read())
         por("/npcs.json", json.dumps(npcs.ler(os.path.join(raiz, "servidor")), separators=(",", ":"), ensure_ascii=False).encode())
         por("/init.lua", b"dofile('/kaleria_web.lua')\n" + open(os.path.join(jogo, "init.lua"), "rb").read())
         por("/otclientrc.lua", b"print 'Startup done :]'\n")
+    avisar(95)
     js = open(os.path.join(base, "otclient.js"), encoding="utf-8").read()
     js = re.sub(r'(Module\["FS_createPath"\]\("[^"]*","[^"]*",true,true\);?)+', "\0", js)
     assert js.count("\0") == 1

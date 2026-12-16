@@ -273,6 +273,19 @@ HS_soabrir < UIButton
   $disabled:
     image-source: /images/hostserver/soabrir_off
 
+HS_copiarlink < UIButton
+  size: 130 36
+  image-source: /images/hostserver/copiarlink_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/copiarlink_hover
+
+  $on:
+    image-source: /images/hostserver/copiarlink_ativo
+
+  $disabled:
+    image-source: /images/hostserver/copiarlink_off
+
 HS_salvar < UIButton
   size: 130 36
   image-source: /images/hostserver/salvar_normal
@@ -601,7 +614,7 @@ HSControle < UIWidget
     margin-top: 266
 
 HSConvidar < UIWidget
-  size: 724 364
+  size: 764 404
   image-source: /images/hostserver/painel_convidar
   focusable: true
   anchors.centerIn: parent
@@ -679,28 +692,28 @@ HSConvidar < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 32
-    margin-top: 304
+    margin-top: 344
 
   HS_parar
     id: parar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 177
-    margin-top: 304
+    margin-top: 344
 
   HS_abrir
     id: abrir
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 322
-    margin-top: 304
+    margin-top: 344
 
   HS_copiar
     id: copiar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 322
-    margin-top: 304
+    margin-top: 344
 
   HSTexto
     id: rotuloCelular
@@ -721,6 +734,68 @@ HSConvidar < UIWidget
     phantom: true
     image-smooth: false
 
+  UIWidget
+    id: preparo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 494
+    margin-top: 74
+    size: 185 185
+    background-color: #12151d
+    border-width: 1
+    border-color: #3a4358
+    phantom: true
+    visible: false
+
+    HSTexto
+      id: rotuloPreparo
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 48
+      text: Preparando...
+
+    UILabel
+      id: porcento
+      font: hostserver-grande
+      color: #e8bc62
+      text-auto-resize: true
+      phantom: true
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 74
+
+    UIWidget
+      id: trilho
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 18
+      margin-top: 112
+      size: 149 12
+      background-color: #0a0c12
+      border-width: 1
+      border-color: #5a6684
+      phantom: true
+
+    UIWidget
+      id: barra
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 20
+      margin-top: 114
+      size: 1 8
+      background-color: #c9983e
+      phantom: true
+
+    UIWidget
+      id: brilho
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 20
+      margin-top: 114
+      size: 12 8
+      background-color: #ffe9b0
+      phantom: true
+
   HSTexto
     id: dicaCelular
     color: #aab3c6
@@ -728,6 +803,21 @@ HSConvidar < UIWidget
     anchors.left: parent.left
     margin-left: 494
     margin-top: 84
+
+  HSTexto
+    id: linkCelular
+    color: #ffffff
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 494
+    margin-top: 266
+
+  HS_copiarlink
+    id: copiarLink
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 494
+    margin-top: 344
 
 
 UIWidget

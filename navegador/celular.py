@@ -77,8 +77,12 @@ class Celular:
     def __init__(self, raiz, pasta, versao):
         """raiz: pasta do programa, em caminho curto. pasta: onde ficam os arquivos gerados."""
         self.raiz, self.pasta, self.versao = raiz, pasta, versao
+        self.link = ""
         self.servidor, self.qr, self.vez, self.trava = None, "", 0, threading.Lock()
-        self.preparando = False
+        self.preparando, self.feito = False, 0
+
+    def _avisar(self, p):
+        self.feito = p
 
     def _preparar(self):
         site, marca = os.path.join(self.pasta, "site"), _marca(self.versao)
@@ -89,7 +93,7 @@ class Celular:
         except OSError:
             pass
         novo = site + ".novo"
-        montar_web.montar(self.raiz, novo)
+        montar_web.montar(self.raiz, novo, avisar=self._avisar)
         with open(os.path.join(novo, "pronto.txt"), "w") as f:
             f.write(marca)
         shutil.rmtree(site, ignore_errors=True)
@@ -100,7 +104,7 @@ class Celular:
         """Demora alguns segundos na primeira vez. Se o mundo fechar no meio, desiste."""
         self.vez += 1
         vez = self.vez
-        self.preparando = True
+        self.preparando, self.feito = True, 0
         try:
             with self.trava:
                 os.makedirs(self.pasta, exist_ok=True)
@@ -124,11 +128,11 @@ class Celular:
         nome = "qr_" + hashlib.sha256(endereco.encode()).hexdigest()[:16]
         with open(os.path.join(pasta, nome + ".png"), "wb") as f:
             f.write(qrcode.png(qrcode.qr(endereco)))
-        self.qr = nome
+        self.link, self.qr = endereco, nome
 
     def desligar(self):
         self.vez += 1
-        self.preparando, self.qr = False, ""
+        self.preparando, self.qr, self.link = False, "", ""
         s, self.servidor = self.servidor, None
         if s:
             s.shutdown()

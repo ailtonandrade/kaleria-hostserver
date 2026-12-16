@@ -41,6 +41,7 @@ You can minimize the game, but don't close it.
 PLAY ON YOUR PHONE
 1. The phone must be on the same Wi-Fi as the PC that opened the world. Nothing to install on it.
 2. In "Invite friends", with the world open, scan the QR code. Whoever scans it gets in without the password.
+   You can also type the address shown below it, or use "Copy link".
 3. The browser warns that the connection isn't private, because the certificate is made on your own PC.
    Tap details (or advanced) and continue.
 4. The first time, the phone downloads about 135 MB from your PC, not from the internet.

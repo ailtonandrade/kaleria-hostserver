@@ -112,7 +112,7 @@ class Agente:
                 "sala": self.sala, "salaId": self.sala_id, "ir": self.ir, "irId": self.ir_id,
                 "publico": bool(self.mundo and self.mundo.publico), "senhaMundo": self.mundo.senha if self.mundo else "", "rede": self.rede,
                 "maximo": self.mundo.maximo if self.mundo else 0, "abriuId": self.abriu_id,
-                "celular": {"qr": self.celular.qr, "preparando": self.celular.preparando},
+                "celular": {"qr": self.celular.qr, "link": self.celular.link, "preparando": self.celular.preparando, "feito": self.celular.feito},
                 "pede": self.pede, "pedeId": self.pede_id,
                 "versaoNova": self.nova["versao"] if self.nova else "", "sair": bool(self.instalador),
                 "controle": {"tipo": self.pad.tipo, "botoes": sorted(self.pad.botoes), "mapa": self.pad.mapa}}
@@ -287,6 +287,7 @@ class Agente:
                 self.erro = f"O celular não vai funcionar agora: {e}"[:300]
                 self.erro_id += 1
         if not self.celular.servidor:
+            self.celular.preparando = True
             threading.Thread(target=f, daemon=True).start()
 
     def chamar(self, d):

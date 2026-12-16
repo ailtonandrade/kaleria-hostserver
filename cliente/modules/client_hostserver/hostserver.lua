@@ -5,7 +5,7 @@ local salvando, espaco, cafe, idioma, controle, controleCanto, controleBotao
 -- Pagina de doacao para fora do Brasil (Ko-fi, PayPal...). Vazio = o botao nao aparece
 local DOAR_FORA = ''
 local tela, telaAntes, vocacao, pedido = 'menu', 'menu', 4, 0
-local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '', celular = { qr = '', preparando = false }, controle = { tipo = '', botoes = {}, mapa = {} } }, false
+local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '', celular = { qr = '', preparando = false, feito = 0 }, controle = { tipo = '', botoes = {}, mapa = {} } }, false
 
 local VOCACOES = { 'Sorcerer', 'Druid', 'Paladin', 'Knight', 'Sorcerer', 'Druid', 'Paladin', 'Knight' }
 local TELAS = { 'mundos', 'amigos', 'senha', 'novomundo', 'codigo', 'personagens', 'novopersonagem', 'espera', 'cafe' }
@@ -183,6 +183,26 @@ local function entrarNoJogo(r)
 end
 
 -- Janela "Chamar amigos", igual dentro do jogo e no menu
+-- Barra do celular: desliza ate o numero que o programa informou, com um brilho que passa enquanto trabalha
+local girando, cheio, passo = nil, 0, 0
+local copiou = { link = 0, codigo = 0 } -- ate quando mostrar o aviso de copiado
+local function andarBarra()
+    girando = nil
+    local cel = estado.celular
+    if not convidar or not convidar:isVisible() or not cel.preparando then
+        cheio = 0
+        return
+    end
+    cheio = math.min(100, math.max(cheio + (cel.feito - cheio) * 0.25, 1))
+    passo = passo + 4
+    local q, largo = convidar:getChildById('preparo'), math.floor(145 * cheio / 100)
+    q:getChildById('porcento'):setText(math.floor(cheio + 0.5) .. '%')
+    q:getChildById('barra'):setWidth(math.max(1, largo))
+    q:getChildById('brilho'):setVisible(largo > 12)
+    q:getChildById('brilho'):setMarginLeft(20 + passo % math.max(1, largo - 11))
+    girando = scheduleEvent(andarBarra, 40)
+end
+
 local function desenharConvidar()
     if botao then botao:setImageSource(arte('lateral_' .. (estado.publico and 'aberto' or 'fechado'))) end
     if not convidar or not convidar:isVisible() then return end
@@ -190,7 +210,7 @@ local function desenharConvidar()
     local aberto = estado.publico
     c('frase'):setText(aberto and T('Pronto! Seu amigo abre o jogo, clica em\nJogar com amigos e escolhe ') .. estado.aberto .. '.'
         or T('Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.'))
-    c('rotulo'):setText(T(aberto and 'Se não aparecer na lista, mande o código:' or 'Senha (se quiser)'))
+    c('rotulo'):setText(T(aberto and g_clock.millis() < copiou.codigo and 'Código copiado!' or aberto and 'Se não aparecer na lista, mande o código:' or 'Senha (se quiser)'))
     c('codigo'):setText(estado.codigo)
     for _, id in ipairs({ 'codigo', 'parar', 'copiar' }) do c(id):setVisible(aberto) end
     for _, id in ipairs({ 'senha', 'abrir', 'maximo', 'rotuloMaximo', 'dica' }) do c(id):setVisible(not aberto) end
@@ -201,9 +221,16 @@ local function desenharConvidar()
         c('qr').nome = cel.qr
         c('qr'):setImageSource('/celular/' .. cel.qr)
     end
-    c('dicaCelular'):setMarginTop(cel.qr ~= '' and 268 or 84)
-    c('dicaCelular'):setText(T(cel.qr ~= '' and 'Aponte a câmera.\nNo aviso de segurança,\ntoque em detalhes\ne continue.'
-        or cel.preparando and 'Preparando o celular...\nNa primeira vez demora\nalguns segundos.'
+    c('preparo'):setVisible(cel.preparando == true)
+    if cel.preparando and not girando then andarBarra() end
+    c('dicaCelular'):setMarginTop((cel.qr ~= '' or cel.preparando) and (cel.qr ~= '' and 288 or 268) or 84)
+    c('linkCelular'):setVisible(cel.qr ~= '')
+    c('copiarLink'):setVisible(cel.qr ~= '')
+    -- Na tela vai so o endereco, curto para digitar; o botao copia inteiro, com o convite que dispensa a senha
+    if cel.qr ~= '' then c('linkCelular'):setText(g_clock.millis() < copiou.link and T('Link copiado!') or (cel.link:gsub('/#.*', ''))) end
+    c('dicaCelular'):setText(T(cel.preparando and 'Na primeira vez demora\nalguns segundos.'
+        or cel.qr ~= '' and 'Aponte a câmera. No aviso\nde segurança, toque em\ndetalhes e continue.'
+        or aberto and 'O celular não ficou pronto.\nClique em Parar e depois\nem Abrir.'
         or 'Abra o mundo e aponte\na câmera do celular\npara o código que vai\naparecer aqui.'))
 end
 
@@ -217,7 +244,13 @@ function abrirConvidar()
         c('liberar').onClick = function() enviar('liberar') end
         c('copiar').onClick = function()
             g_window.setClipboardText(estado.codigo)
-            c('rotulo'):setText(T('Código copiado!'))
+            copiou.codigo = g_clock.millis() + 2000
+            desenharConvidar()
+        end
+        c('copiarLink').onClick = function()
+            g_window.setClipboardText(estado.celular.link)
+            copiou.link = g_clock.millis() + 2000
+            desenharConvidar()
         end
         c('maximo'):setValidCharacters('0123456789')
         convidar.onEscape = function() convidar:hide() end
@@ -383,7 +416,7 @@ function enviar(acao, dados)
             evento = scheduleEvent(function() enviar('controle') end, 150)
             return
         end
-        evento = scheduleEvent(function() enviar(tela == 'amigos' and not estado.ocupado and 'procurar' or 'estado') end, estado.ocupado and 400 or 2000)
+        evento = scheduleEvent(function() enviar(tela == 'amigos' and not estado.ocupado and 'procurar' or 'estado') end, estado.celular.preparando and 250 or estado.ocupado and 400 or 2000)
     end)
 end
 

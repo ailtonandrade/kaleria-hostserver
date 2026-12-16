@@ -64,6 +64,7 @@ Pode minimizar, mas não feche o jogo nem a tampa do notebook. Para encerrar: "S
 JOGAR PELO CELULAR
 1. O celular precisa estar no mesmo Wi-Fi do PC que abriu o mundo. Não precisa instalar nada nele.
 2. Em "Chamar amigos", com o mundo aberto, aponte a câmera para o QR code. Quem lê o QR entra sem a senha.
+   Se preferir, digite o endereço que aparece embaixo dele ou use "Copiar link".
 3. O navegador avisa que a conexão não é particular, porque o certificado é feito no seu próprio PC.
    Toque em detalhes (ou avançado) e continue.
 4. Na primeira vez o celular baixa uns 135 MB do seu PC, sem gastar internet.
