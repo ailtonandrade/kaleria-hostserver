@@ -1,0 +1,113 @@
+"""Tudo que escrevemos no jogo, em portugues e ingles. O codigo fica em portugues; aqui vai a traducao.
+Gera hostserver_en.otui e textos.lua. Uso: python textos.py (gerar_arte.py tambem chama)."""
+import os
+import re
+
+import pix
+
+PASTA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cliente", "modules", "client_hostserver")
+
+# Botoes e titulos, que sao imagens
+ARTE = {
+    "Meus mundos": "My worlds", "Jogar com amigos": "Play with friends", "Sair": "Quit", "Voltar ao mundo": "Back to the world",
+    "Salvar e fechar o mundo": "Save and close the world", "Chamar amigos": "Invite friends", "Voltar": "Back", "Novo": "New",
+    "Jogar": "Play", "Criar": "Create", "Entrar": "Join", "Colar": "Paste", "Cavaleiro": "Knight", "Paladino": "Paladin",
+    "Mago": "Sorcerer", "Druida": "Druid", "Código": "Code", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
+    "Liberar no Windows": "Allow in Windows", "Atualizar para nova versão": "Update to the new version", "Regras": "Rules",
+    "Salvar": "Save", "Munição infinita": "Infinite ammo", "Runas infinitas": "Infinite runes", "Potions infinitas": "Infinite potions",
+    "Outros países": "International", "Novo mundo": "New world", "Regras do mundo": "World rules", "Entrar com código": "Join with a code",
+    "Quem vai jogar?": "Who is playing?", "Novo personagem": "New character", "Só um instante": "Just a moment",
+    "Este mundo tem senha": "This world has a password", "Um café pro dev": "A coffee for the dev", "Mundo aberto": "World is open",
+}
+# Textos do hostserver.otui
+TELA = {
+    "Máximo de jogadores": "Maximum players", "Vazio = sem limite": "Empty = no limit", "Senha": "Password", "Nome do mundo": "World name",
+    "Gold inicial": "Starting gold", "1 é o normal.": "1 is normal.", "Ataque": "Attack", "Vida": "Health", "Código do convite": "Invite code",
+    "Nome": "Name", "Vocação": "Vocation", "até 999": "up to 999", "até 99": "up to 99", "até 5": "up to 5",
+    "Pix (Brasil)": "Pix (Brazil only)", "Aponte a câmera": "Scan it with", "do app do banco.": "your bank app.",
+}
+IGUAIS = {"?", "XP", "Loot", "Skill", "Mana"}
+# Textos do hostserver.lua, do kaleria.py e do nucleo.py
+MENSAGENS = {
+    "Aberto": "Open", "Com senha": "Password", "Cheio": "Full", "Fechado": "Closed", "hoje": "today",
+    "Você ainda não jogou aqui": "You haven't played here yet", " jogando": " playing",
+    "Nenhum mundo aberto na sua rede.": "No open worlds on your network.", "Meu Mundo": "My World",
+    "com poderes, só para você": "with powers, only for you", "  (copiar de ": "  (copy from ",
+    "Pronto! Seu amigo abre o jogo, clica em\nJogar com amigos e escolhe ": "Done! Your friend opens the game, clicks\nPlay with friends and picks ",
+    "Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.": "Your friends will see the world on their list,\non the same network as you.",
+    "Se não aparecer na lista, mande o código:": "If it's not on their list, send the code:", "Senha (se quiser)": "Password (optional)",
+    "Código copiado!": "Code copied!", "Senha errada. Tente de novo:": "Wrong password. Try again:",
+    "Chamar amigos para este mundo": "Invite friends to this world",
+    # programa
+    "Não achei letra de unidade livre. Mova a pasta para um caminho curto, como C:\\Kaleria.": "No free drive letter. Move the folder to a short path, such as C:\\Kaleria.",
+    "Este PC não tem os arquivos do banco, então ele só pode entrar no mundo dos outros.": "This PC is missing the database files, so it can only join other people's worlds.",
+    "Código inválido. Ele tem 16 letras e números, como ABCD-EFGH-IJKL-MNOP.": "Invalid code. It has 16 letters and numbers, like ABCD-EFGH-IJKL-MNOP.",
+    "Login inválido. Use só letras e números, sem espaço.": "Invalid login. Use only letters and numbers, no spaces.",
+    "Já existe um mundo aberto neste PC.": "There is already an open world on this PC.",
+    "O banco não ligou. Veja o arquivo banco.log na pasta do mundo.": "The database didn't start. See banco.log in the world's folder.",
+    "Personagem não encontrado.": "Character not found.",
+    "Este personagem veio de uma versão diferente do launcher.": "This character came from a different version of the game.",
+    "Nome de personagem inválido.": "Invalid character name.",
+    "Já existem personagens demais com esse nome neste mundo.": "Too many characters already have this name in this world.",
+    "O arquivo do personagem está corrompido.": "The character file is corrupted.",
+    "Nome inválido. Use só letras e espaço, de 2 a 28 letras.": "Invalid name. Use only letters and spaces, 2 to 28 letters.",
+    "Vocação inválida.": "Invalid vocation.",
+    "Já existe um personagem com esse nome neste mundo.": "This name is already taken in this world.",
+    "Identidade inválida.": "Invalid identity.",
+    "Esse código não vale mais. Peça o código atual para quem está hospedando.": "This code has expired. Ask the host for the current one.",
+    "Esse jogador já existe neste mundo, vindo de outro PC.": "This player already exists in this world, from another PC.",
+    "Você ainda não tem personagem neste mundo. Crie um ou leve o seu.": "You have no character in this world yet. Create one or bring yours.",
+    "Não achei o mundo.\n\nEle está aberto? Vocês estão na mesma rede?\nO host já clicou em Liberar no Windows?": "World not found.\n\nIs it open? Are you on the same network?\nHas the host clicked Allow in Windows?",
+    "Não achei esse mundo.": "World not found.",
+    "Nome de mundo inválido. Use só letras sem acento, números e espaço.": "Invalid world name. Use only plain letters, numbers and spaces.",
+    "Abrindo o mundo salvo...": "Opening the saved world...", "Carregando o mapa...": "Loading the map...",
+    "O servidor fechou sozinho. Veja o servidor.log na pasta do mundo.": "The server closed by itself. See servidor.log in the world's folder.",
+    "Fechando um mundo que ficou aberto...": "Closing a world that was left open...",
+    "Um mundo ficou aberto neste PC e não fechou. Reinicie o computador e tente de novo.": "A world was left open on this PC and won't close. Restart the computer and try again.",
+    "Use uma senha sem acentos, com até 28 letras.": "Use a password with plain characters, up to 28.",
+    "O máximo de jogadores vai de 2 a 999, contando com você.\n\nDeixe vazio para não ter limite.": "Maximum players goes from 2 to 999, including you.\n\nLeave it empty for no limit.",
+    "O GM deste mundo foi criado em outro PC.": "This world's GM was created on another PC.",
+    "Esse mundo ainda não foi aberto para amigos.\n\nPeça para o dono clicar em Chamar amigos.": "This world isn't open to friends yet.\n\nAsk the owner to click Invite friends.",
+    "Salvando o mundo...": "Saving the world...", "O servidor não respondeu e foi encerrado.": "The server didn't respond and was closed.",
+    "Não consegui baixar a atualização.\n\nVeja sua internet e tente de novo.": "Couldn't download the update.\n\nCheck your internet and try again.",
+    "Esse mundo está fechado agora.": "This world is closed right now.", "Entrando no mundo...": "Entering the world...",
+    "Feche primeiro o mundo que está aberto.": "Close the open world first.", "Você já tem um mundo com esse nome.": "You already have a world with this name.",
+    "Abrindo o mundo...": "Opening the world...", "Salve e feche o mundo primeiro.": "Save and close the world first.",
+    "Salvando as regras...": "Saving the rules...", "Procurando o mundo...": "Looking for the world...",
+    "Só o dono entra como GM, com o mundo aberto.": "Only the owner can enter as GM, with the world open.",
+    "Não achei a cópia desse personagem.": "Couldn't find this character's copy.", "Entrando...": "Entering...",
+    "Criando personagem...": "Creating character...", "Abrindo para amigos...": "Opening to friends...",
+    "Baixando a atualização...": "Downloading the update...", "Senha errada.": "Wrong password.", "Este mundo tem senha.": "This world has a password.",
+    "Erro interno no mundo do host.": "Internal error in the host's world.",
+}
+# Mensagens com um pedaco que muda: padrao de Lua -> traducao
+PADROES = {
+    r"^Esse mundo está cheio%. O limite é de (%d+) jogadores%.$": "This world is full. The limit is %1 players.",
+    r"^Baixando a atualização: (%d+)%%$": "Downloading the update: %1%%",
+    r"^Erro inesperado: (.*)$": "Unexpected error: %1",
+}
+
+
+def _lua(t):
+    return "'" + t.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n") + "'"
+
+
+def gerar():
+    with open(os.path.join(PASTA, "hostserver.otui"), encoding="cp1252", newline="") as f:
+        t = f.read()
+
+    def trocar(m):
+        return m[1] + (m[2] if m[2] in IGUAIS else TELA[m[2]])  # KeyError = faltou traduzir
+    t = re.sub(r"(?m)^(\s+text: )(.+)$", trocar, t).replace("/images/hostserver/", "/images/hostserver/en/").replace("/en/logo", "/logo").replace("/en/pix", "/pix")
+    with open(os.path.join(PASTA, "hostserver_en.otui"), "w", encoding="cp1252", newline="") as f:
+        f.write("// Gerado por ferramentas/textos.py a partir do hostserver.otui. Nao edite aqui.\n" + t)
+    todas = {**MENSAGENS, **{k: ARTE[k] for k in ("Cavaleiro", "Paladino", "Mago", "Druida")}}
+    with open(os.path.join(PASTA, "textos.lua"), "w", encoding="cp1252", newline="\n") as f:
+        f.write("-- Gerado por ferramentas/textos.py. Nao edite aqui.\n"
+                f"PIX = {_lua(pix.texto_pix())}\n\nINGLES = {{\n"
+                + "".join(f"    [{_lua(a)}] = {_lua(b)},\n" for a, b in todas.items()) + "}\n\nPADROES = {\n"
+                + "".join(f"    {{ {_lua(a)}, {_lua(b)} }},\n" for a, b in PADROES.items()) + "}\n")
+
+
+if __name__ == "__main__":
+    gerar()

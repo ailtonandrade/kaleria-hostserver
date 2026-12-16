@@ -22,12 +22,55 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
+VERSAO = "0.3.0"  # montar.ps1 le daqui
+REPOSITORIO = "ailtonandrade/kaleria-hostserver"
+NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
+BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
 PORTA_BANCO, PORTA_LOGIN, PORTA_JOGO, PORTA_BUSCA = 3399, 8088, 7172, 8089
 PERGUNTA = b"KALERIA?1"
 VOCACOES = ["None", "Sorcerer", "Druid", "Paladin", "Knight",
             "Master Sorcerer", "Elder Druid", "Royal Paladin", "Elite Knight"]
 NOME_OK = re.compile(r"[A-Za-z][A-Za-z' ]{1,27}")
+NOME_GM = "GM Kaleria"
 LIMITE_PEDIDO = 20_000_000
+
+# Regras que o dono escolhe para cada mundo: nome na tela -> (chaves do config.lua, normal e minimo, maximo).
+REGRAS = {"xp": (("rateExp",), 1, 999), "loot": (("rateLoot",), 1, 999), "skill": (("rateSkill", "rateMagic"), 1, 999),
+          "ataque": (("rateAttackSpeed",), 1, 5), "vida": (("rateHealthRegen",), 1, 99), "mana": (("rateManaRegen",), 1, 99),
+          "ouro": ((), 0, 99999)}
+# O que pode ser infinito: nome na tela -> chaves do config.lua que mandam gastar
+INFINITOS = {"municao": ("removeWeaponAmmunition", "removeBeginningWeaponAmmunition"),
+             "runas": ("removeChargesFromRunes",), "potions": ("removeChargesFromPotions",)}
+
+# Script do servidor, gravado a cada abertura: na primeira entrada de um personagem criado neste mundo,
+# poe na mochila o ouro inicial e, para o paladino, o quiver que o arco precisa (os outros itens vem do Canary).
+INICIO = """-- Gerado pelo Kaleria HostServer (nucleo.py). Muda sozinho ao abrir um mundo.
+local OURO, QUIVER = %d, 35562
+local inicio = CreatureEvent("KaleriaInicio")
+
+function inicio.onLogin(player)
+	if player:getLastLoginSaved() ~= 0 then
+		return true
+	end
+	-- Espera a mochila inicial chegar
+	addEvent(function(id)
+		local novo = Player(id)
+		if not novo then
+			return
+		end
+		local mochila = novo:getSlotItem(CONST_SLOT_BACKPACK)
+		if mochila and novo:getVocation():getBaseId() == VOCATION.BASE_ID.PALADIN then
+			mochila:addItem(QUIVER, 1)
+		end
+		if OURO > 0 then
+			novo:addMoney(OURO)
+		end
+	end, 500, player:getId())
+	return true
+end
+
+inicio:register()
+"""
 
 # Tabelas copiadas junto com o personagem, e a coluna que aponta para ele.
 # Ficam de fora casas, guilds, mortes causadas a outros jogadores e hirelings, que so existem no mundo de origem.
@@ -300,7 +343,7 @@ def importar(banco, dados, conta):
 
 def criar_personagem(banco, conta, nome, vocacao, sexo=1):
     nome = " ".join(p.capitalize() for p in str(nome).split())
-    if not NOME_OK.fullmatch(nome) or nome.lower() in ("god", "admin"):
+    if not NOME_OK.fullmatch(nome) or nome.lower() in ("god", "admin") or nome.lower().startswith("gm "):
         raise Erro("Nome inválido. Use só letras e espaço, de 2 a 28 letras.")
     if int(vocacao) not in (1, 2, 3, 4):
         raise Erro("Vocação inválida.")
@@ -406,7 +449,7 @@ def _fazer_handler(mundo):
                 elif self.path == "/entrar":
                     r = _resposta_entrar(mundo, d)
                 elif d.get("type") == "login":
-                    if not mundo.publico and ajustar_login(str(d.get("email", ""))) != mundo.dono:
+                    if not mundo.publico and ajustar_login(str(d.get("email", ""))) not in (mundo.dono, mundo.gm):
                         return self.send_error(403)
                     try:
                         mundo.conferir_vaga(ajustar_login(str(d.get("email", ""))))
@@ -525,12 +568,38 @@ def listar_mundos():
     return sorted(d for d in os.listdir(pasta_mundos()) if os.path.exists(os.path.join(pasta_mundos(), d, "senha.txt")))
 
 
+def ler_regras(d):
+    """Aceita so regras conhecidas, dentro do limite. O que faltar fica no normal."""
+    d, r = d if isinstance(d, dict) else {}, {}
+    for nome, (_, minimo, maximo) in REGRAS.items():
+        try:
+            r[nome] = min(maximo, max(minimo, int(d.get(nome, minimo))))
+        except (TypeError, ValueError):
+            r[nome] = minimo
+    return {**r, **{nome: d.get(nome) is True for nome in INFINITOS}}
+
+
+def mudar_regras(nome, regras):
+    """Vale na proxima vez que o mundo abrir."""
+    ficha = ficha_mundo(nome)
+    if not ficha:
+        raise Erro("Não achei esse mundo.")
+    _gravar_ficha(nome, {**ficha, "regras": ler_regras(regras)})
+
+
+def _gravar_ficha(nome, ficha):
+    arq = os.path.join(pasta_mundos(), nome, "mundo.json")
+    with open(arq + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(ficha, f)
+    os.replace(arq + ".tmp", arq)
+
+
 def ficha_mundo(nome):
     """Identidade fixa e senha opcional de um mundo salvo."""
     try:
         with open(os.path.join(pasta_mundos(), nome, "mundo.json"), encoding="utf-8") as f:
             d = json.load(f)
-        return {"id": str(d["id"]), "senha": str(d["senha"]), "maximo": int(d.get("maximo", 0))}
+        return {"id": str(d["id"]), "senha": str(d["senha"]), "maximo": int(d.get("maximo", 0)), "regras": ler_regras(d.get("regras"))}
     except (OSError, ValueError, KeyError):
         return None
 
@@ -548,13 +617,15 @@ def _pedir_fim(pid, sinal):
 
 
 class Mundo:
-    def __init__(self, nome, avisar=print, ao_salvar=None, dono=""):
+    def __init__(self, nome, avisar=print, ao_salvar=None, dono="", regras=None):
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ]{0,28}", nome) or nome != nome.strip():
             raise Erro("Nome de mundo inválido. Use só letras sem acento, números e espaço.")
         self.nome, self.avisar, self.ao_salvar = nome, avisar, ao_salvar
         self.pasta = os.path.join(pasta_mundos(), nome)
         self.dono, self.publico, self.senha, self.id, self.maximo = dono, False, "", "", 0
+        self.gm = "gm" + dono
         self.segredo = secrets.token_bytes(6)
+        self.regras = ler_regras(regras)
         self.busca, self._contagem = None, (0, set())
         self.trava = threading.Lock()
         self.http = self.canary = self.banco = None
@@ -573,12 +644,12 @@ class Mundo:
         try:
             self.avisar("Abrindo o mundo salvo...")
             self.abrir_banco()
-            self._configurar()
             ficha = ficha_mundo(self.nome)
             if not ficha:
-                ficha = {"id": secrets.token_hex(8), "senha": "", "maximo": 0}
-            self.id, self.senha, self.maximo = ficha["id"], ficha["senha"], ficha["maximo"]
+                ficha = {"id": secrets.token_hex(8), "senha": "", "maximo": 0, "regras": self.regras}
+            self.id, self.senha, self.maximo, self.regras = ficha["id"], ficha["senha"], ficha["maximo"], ficha["regras"]
             self._anotar()
+            self._configurar()
             self.avisar("Carregando o mapa...")
             pasta = os.path.join(raiz_curta(), "servidor")
             # O servidor herda de nos se Ctrl+C e ignorado; garante que ele vai ouvir o pedido de salvar
@@ -627,12 +698,37 @@ class Mundo:
             c = f.read()
         for chave, valor in (("serverName", self.nome), ("mysqlPass", self.banco.senha)):
             c = re.sub(rf'(?m)^{chave} = .*$', f'{chave} = "{valor}"', c)
+        valores = {chave: self.regras[nome] for nome, (chaves, _, _) in REGRAS.items() for chave in chaves}
+        valores.update({chave: str(not self.regras[nome]).lower() for nome, chaves in INFINITOS.items() for chave in chaves})
+        for chave, valor in valores.items():
+            c = re.sub(rf"(?m)^{chave} = .*$", f"{chave} = {valor}", c)
         with open(arq, "w", encoding="utf-8", newline="\n") as f:
             f.write(c)
+        self._quebra(not self.regras["municao"])
+        with open(os.path.join(RAIZ, "servidor", "data", "scripts", "creaturescripts", "player", "kaleria_inicio.lua"),
+                  "w", encoding="utf-8", newline="\n") as f:
+            f.write(INICIO % self.regras["ouro"])
+
+    def _quebra(self, gasta):
+        """As opcoes do servidor so poupam a spear comum, flechas e bolts. Royal spear, estrelas e outras armas
+        de arremesso quebram por sorteio definido no item: zera a chance, guardando a original ao lado."""
+        for arq, com, sem in (
+                (("items", "items.xml"), r'(key="breakChance" value=")(\d+)(")/>', r'\g<1>0\3 normal="\2"/>'),
+                (("scripts", "weapons", "scripts", "viper_star.lua"), r"(breakChance\()(\d+)(\))$", r"\g<1>0\3 -- normal \2")):
+            arq = os.path.join(RAIZ, "servidor", "data", *arq)
+            with open(arq, "rb") as f:
+                antes = f.read().decode("latin-1")
+            c = re.sub(r'value="0" normal="(\d+)"', r'value="\1"', antes)
+            c = re.sub(r"breakChance\(0\) -- normal (\d+)", r"breakChance(\1)", c)
+            if not gasta:
+                c = re.sub("(?m)" + com, sem, c)
+            if c != antes:
+                with open(arq + ".tmp", "wb") as f:
+                    f.write(c.encode("latin-1"))
+                os.replace(arq + ".tmp", arq)
 
     def _anotar(self):
-        with open(os.path.join(self.pasta, "mundo.json"), "w", encoding="utf-8") as f:
-            json.dump({"id": self.id, "senha": self.senha, "maximo": self.maximo}, f)
+        _gravar_ficha(self.nome, {"id": self.id, "senha": self.senha, "maximo": self.maximo, "regras": self.regras})
 
     def chamar_amigos(self, senha, maximo=""):
         """O mundo abre so para o dono. A partir daqui ele aparece para os amigos e aceita a entrada deles."""
@@ -646,8 +742,26 @@ class Mundo:
         self._anotar()
         self.publico = True
 
+    def preparar_gm(self, senha):
+        """GM do dono, em uma conta separada: os personagens normais dele continuam sem poderes.
+        So o programa do dono chama isto; nada que chega pela rede cria administrador."""
+        with self.trava:
+            conta = _conferir_conta(self.banco, self.gm, senha)
+            if conta is False:
+                raise Erro("O GM deste mundo foi criado em outro PC.")
+            if conta is None:
+                self.banco.sql(f"INSERT INTO accounts (name, email, password, type) VALUES ('g{secrets.token_hex(8)}', "
+                               f"{texto(self.gm)}, '{hashlib.sha1(senha.encode()).hexdigest()}', 5);")
+                conta = _conferir_conta(self.banco, self.gm, senha)
+            if not fichas(self.banco, conta):
+                self.banco.sql("INSERT INTO players (name, group_id, account_id, level, vocation, health, healthmax, experience, lookbody, "
+                               "lookfeet, lookhead, looklegs, looktype, maglevel, mana, manamax, manaspent, town_id, conditions, cap, sex, lastlogin) "
+                               f"VALUES ({texto(NOME_GM)}, 6, {conta}, 100, 0, 1000, 1000, 15694800, 113, 115, 95, 39, 75, 0, "
+                               "1000, 1000, 0, 8, '', 5000, 1, 1);")  # lastlogin 1: pula a tela de roupa e os itens de iniciante
+            return self.gm, NOME_GM
+
     def so_dono(self, email):
-        if not self.publico and email != self.dono:
+        if not self.publico and email not in (self.dono, self.gm):
             raise Erro("Esse mundo ainda não foi aberto para amigos.\n\nPeça para o dono clicar em Chamar amigos.")
 
     def presentes(self):
@@ -663,11 +777,11 @@ class Mundo:
 
     def conferir_vaga(self, email):
         """A vaga do dono fica sempre guardada, e quem ja esta dentro pode reconectar."""
-        if not self.maximo or email == self.dono:
+        if not self.maximo or email in (self.dono, self.gm):
             return
         linhas = self.banco.sql("SELECT p.name, a.email FROM players p JOIN accounts a ON a.id = p.account_id;")
         de_quem = {l[0]: l[1] for l in linhas}
-        amigos = {de_quem.get(nome, nome) for nome in self.presentes()} - {self.dono}
+        amigos = {de_quem.get(nome, nome) for nome in self.presentes()} - {self.dono, self.gm}
         if email not in amigos and len(amigos) >= self.maximo - 1:
             raise Erro(f"Esse mundo está cheio. O limite é de {self.maximo} jogadores.")
 
@@ -734,10 +848,69 @@ class Mundo:
         self.banco = None
 
 
+# ---------------------------------------------------------------- atualizacao
+
+def _numeros(versao):
+    m = re.fullmatch(r"v?(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?", str(versao).strip())
+    return tuple(int(x or 0) for x in m.groups()) if m else (0, 0, 0)
+
+
+def procurar_atualizacao():
+    """Devolve a versao publicada no GitHub, se for mais nova que esta. Sem internet, devolve None."""
+    try:
+        req = urllib.request.Request(NOVIDADES, headers={"User-Agent": "KaleriaHostServer", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=15) as f:
+            d = json.loads(f.read(2_000_000))
+        if _numeros(d["tag_name"]) <= _numeros(VERSAO):
+            return None
+        bons = [a for a in d["assets"] if re.fullmatch(r"Kaleria.*\.exe", a["name"]) and a["browser_download_url"].startswith(BAIXAR_DE)
+                and re.fullmatch(r"sha256:[0-9a-f]{64}", a.get("digest") or "")]
+        bons.sort(key=lambda a: "Atualizacao" not in a["name"])  # o pacote leve vem antes do instalador completo
+        if bons:
+            return {"versao": ".".join(map(str, _numeros(d["tag_name"]))), "url": bons[0]["browser_download_url"],
+                    "sha256": bons[0]["digest"][7:], "tamanho": int(bons[0]["size"])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+
+
+def baixar_atualizacao(nova, progresso, desistiu=lambda: False):
+    """Baixa o instalador e so aceita se for igual ao que o GitHub publicou. Devolve o caminho dele."""
+    pasta = os.path.join(RAIZ, "atualizacao")
+    shutil.rmtree(pasta, ignore_errors=True)
+    destino = os.path.join(pasta, "atualizar.exe")
+    soma, lido = hashlib.sha256(), 0
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        req = urllib.request.Request(nova["url"], headers={"User-Agent": "KaleriaHostServer"})
+        with urllib.request.urlopen(req, timeout=30) as f, open(destino + ".tmp", "wb") as s:
+            while bloco := f.read(1 << 18):
+                lido += len(bloco)
+                if desistiu() or lido > nova["tamanho"]:
+                    break
+                soma.update(bloco)
+                s.write(bloco)
+                progresso(lido * 100 // nova["tamanho"])
+        if lido == nova["tamanho"] and soma.hexdigest() == nova["sha256"] and not desistiu():
+            os.replace(destino + ".tmp", destino)
+            return destino
+    except OSError:
+        pass
+    shutil.rmtree(pasta, ignore_errors=True)
+    raise Erro("Não consegui baixar a atualização.\n\nVeja sua internet e tente de novo.")
+
+
+def instalar_atualizacao(arquivo):
+    """O instalador espera este programa fechar, troca os arquivos e abre o jogo de novo."""
+    subprocess.Popen([arquivo, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ABRIR=1"], cwd=os.path.dirname(arquivo),
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def abrir_jogo(porta, token):
+    # 0x16 = portugues, do Brasil ou de Portugal
+    idioma = "pt" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x16 else "en"
     pasta = os.path.join(raiz_curta(), "cliente")
     return subprocess.Popen([os.path.join(pasta, "otclient_gl_x64.exe")], cwd=pasta,
-                            env={**os.environ, "TL_AGENTE": f"{porta}:{token}"}, creationflags=SEM_JANELA,
+                            env={**os.environ, "TL_AGENTE": f"{porta}:{token}", "TL_IDIOMA": idioma}, creationflags=SEM_JANELA,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

@@ -1,0 +1,41 @@
+﻿KALERIA HOSTSERVER - prototype
+
+PLAY
+Open "Kaleria HostServer.exe".
+  My worlds           opens or creates a world on this PC
+  Play with friends   shows open worlds on your network and the ones you visited
+To change the language, click "Language" in the corner of the first screen.
+
+WORLD RULES
+When creating a world, or later in My worlds > Rules (with the world closed):
+  XP, Loot and Skill               1 (normal) to 999
+  Health and Mana                  regeneration, 1 (normal) to 99
+  Attack                           attack speed, 1 (normal) to 5
+  Starting gold                    what each new character gets, up to 99999
+  Infinite ammo, runes, potions    using them doesn't spend them
+
+PLAY AS GM
+Owner only: after creating your character, "GM Kaleria" shows up on your world's character list.
+Your normal character keeps no powers. Some chat commands:
+  /i demon helmet, /i gold coin, 100, /m Demon, /goto Name, /c Name, /town Thais, /a 5, /up, /down, /ghost, /kick Name
+
+CHAT AND WASD
+Enter turns the chat on and off. When it's off, WASD walks and Space attacks the next creature on the battle list.
+
+INVITE FRIENDS
+1. Enter your world and click "Invite friends" in the side menu, below Store.
+2. Set a password and a player limit if you want, then click Open.
+3. First time only: click "Allow in Windows" and accept the prompt.
+Your friend clicks "Play with friends" and picks your world. If it isn't listed, send the code.
+
+UPDATE
+When a new version is out, an update button shows up on the first screen. Your worlds are kept.
+To know that, the game asks GitHub when it opens. Without internet, it opens normally.
+
+BACKUP
+Copy the "mundos" (worlds) and "personagens" (characters) folders with the game closed.
+Don't send "jogador.json" to anyone: it is your identity.
+
+Server: Canary 3.2.0 (GPL-2.0). Client: OTClient 4.2 (MIT). Database: MySQL 8.0 (GPL-2.0).
+The game graphics belong to CipSoft, owner of the Tibia trademark. This project is not affiliated with it.
+Personal use: don't distribute the installer publicly.

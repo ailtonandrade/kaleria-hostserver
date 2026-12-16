@@ -247,6 +247,108 @@ HS_liberar < UIButton
   $disabled:
     image-source: /images/hostserver/liberar_off
 
+HS_regras < UIButton
+  size: 99 36
+  image-source: /images/hostserver/regras_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/regras_hover
+
+  $on:
+    image-source: /images/hostserver/regras_ativo
+
+  $disabled:
+    image-source: /images/hostserver/regras_off
+
+HS_salvar < UIButton
+  size: 130 36
+  image-source: /images/hostserver/salvar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/salvar_hover
+
+  $disabled:
+    image-source: /images/hostserver/salvar_off
+
+HS_municao < UIButton
+  size: 164 34
+  image-source: /images/hostserver/municao_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/municao_hover
+
+  $on:
+    image-source: /images/hostserver/municao_ativo
+
+  $disabled:
+    image-source: /images/hostserver/municao_off
+
+HS_runas < UIButton
+  size: 164 34
+  image-source: /images/hostserver/runas_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/runas_hover
+
+  $on:
+    image-source: /images/hostserver/runas_ativo
+
+  $disabled:
+    image-source: /images/hostserver/runas_off
+
+HS_potions < UIButton
+  size: 164 34
+  image-source: /images/hostserver/potions_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/potions_hover
+
+  $on:
+    image-source: /images/hostserver/potions_ativo
+
+  $disabled:
+    image-source: /images/hostserver/potions_off
+
+HS_fora < UIButton
+  size: 130 36
+  image-source: /images/hostserver/fora_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/fora_hover
+
+  $disabled:
+    image-source: /images/hostserver/fora_off
+
+HSPainel_cafe < UIWidget
+  size: 484 324
+  image-source: /images/hostserver/painel_cafe
+  anchors.top: logo.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 4
+  visible: false
+
+HSCanto < UIButton
+  font: hostserver-media
+  color: #dfe3ec
+  background-color: #12151dcc
+  height: 26
+  anchors.bottom: parent.bottom
+  margin-bottom: 10
+  visible: false
+
+  $hover:
+    color: #ffe3a3
+
+HS_atualizar < UIButton
+  size: 400 36
+  image-source: /images/hostserver/atualizar_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/atualizar_hover
+
+  $disabled:
+    image-source: /images/hostserver/atualizar_off
+
 HSPainel_amigos < UIWidget
   size: 584 324
   image-source: /images/hostserver/painel_amigos
@@ -272,7 +374,7 @@ HSPainel_mundos < UIWidget
   visible: false
 
 HSPainel_novomundo < UIWidget
-  size: 484 324
+  size: 584 324
   image-source: /images/hostserver/painel_novomundo
   anchors.top: logo.bottom
   anchors.horizontalCenter: parent.horizontalCenter
@@ -572,6 +674,14 @@ UIWidget
       margin-left: 0
       margin-top: 112
 
+    HS_atualizar
+      id: atualizar
+      visible: false
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 0
+      margin-top: 186
+
     HS_voltarmundo
       id: voltarmundo
       anchors.top: parent.top
@@ -637,14 +747,21 @@ UIWidget
       id: novoMundo
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 227
+      margin-left: 167
+      margin-top: 264
+
+    HS_regras
+      id: verRegras
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 302
       margin-top: 264
 
     HS_jogar
       id: jogarMundo
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 422
+      margin-left: 406
       margin-top: 264
 
   HSPainel_amigos
@@ -743,7 +860,7 @@ UIWidget
       anchors.top: parent.top
       anchors.left: parent.left
       margin-left: 32
-      margin-top: 100
+      margin-top: 56
       text: Nome do mundo
 
     HSCampo
@@ -751,9 +868,212 @@ UIWidget
       anchors.top: parent.top
       anchors.left: parent.left
       margin-left: 32
-      margin-top: 120
-      width: 420
+      margin-top: 74
+      width: 394
       max-length: 28
+
+    HSTexto
+      id: rotulo_ouro
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 432
+      margin-top: 56
+      text: Gold inicial
+
+    HSCampo
+      id: regra_ouro
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 432
+      margin-top: 74
+      width: 104
+      max-length: 5
+
+    HSTexto
+      id: t3
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 118
+      color: #aab3c6
+      text: 1 é o normal.
+
+    HSTexto
+      id: rotulo_xp
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 140
+      text: XP
+
+    HSCampo
+      id: regra_xp
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 158
+      width: 79
+      max-length: 3
+
+    HSTexto
+      id: limite_xp
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 194
+      color: #aab3c6
+      text: até 999
+
+    HSTexto
+      id: rotulo_loot
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 117
+      margin-top: 140
+      text: Loot
+
+    HSCampo
+      id: regra_loot
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 117
+      margin-top: 158
+      width: 79
+      max-length: 3
+
+    HSTexto
+      id: limite_loot
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 117
+      margin-top: 194
+      color: #aab3c6
+      text: até 999
+
+    HSTexto
+      id: rotulo_skill
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 202
+      margin-top: 140
+      text: Skill
+
+    HSCampo
+      id: regra_skill
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 202
+      margin-top: 158
+      width: 79
+      max-length: 3
+
+    HSTexto
+      id: limite_skill
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 202
+      margin-top: 194
+      color: #aab3c6
+      text: até 999
+
+    HSTexto
+      id: rotulo_ataque
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 287
+      margin-top: 140
+      text: Ataque
+
+    HSCampo
+      id: regra_ataque
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 287
+      margin-top: 158
+      width: 79
+      max-length: 3
+
+    HSTexto
+      id: limite_ataque
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 287
+      margin-top: 194
+      color: #aab3c6
+      text: até 5
+
+    HSTexto
+      id: rotulo_vida
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 372
+      margin-top: 140
+      text: Vida
+
+    HSCampo
+      id: regra_vida
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 372
+      margin-top: 158
+      width: 79
+      max-length: 3
+
+    HSTexto
+      id: limite_vida
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 372
+      margin-top: 194
+      color: #aab3c6
+      text: até 99
+
+    HSTexto
+      id: rotulo_mana
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 457
+      margin-top: 140
+      text: Mana
+
+    HSCampo
+      id: regra_mana
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 457
+      margin-top: 158
+      width: 79
+      max-length: 3
+
+    HSTexto
+      id: limite_mana
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 457
+      margin-top: 194
+      color: #aab3c6
+      text: até 99
+
+    HS_municao
+      id: infinito_municao
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 219
+
+    HS_runas
+      id: infinito_runas
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 202
+      margin-top: 219
+
+    HS_potions
+      id: infinito_potions
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 372
+      margin-top: 219
 
     HS_voltar
       id: voltar2
@@ -766,8 +1086,16 @@ UIWidget
       id: criarMundo
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 322
+      margin-left: 406
       margin-top: 264
+
+    HS_salvar
+      id: salvarRegras
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 406
+      margin-top: 264
+      visible: false
 
   HSPainel_codigo
     id: painel_codigo
@@ -936,3 +1264,70 @@ UIWidget
       font: hostserver-grande
       color: #e8bc62
       text-align: center
+
+  HSPainel_cafe
+    id: painel_cafe
+
+    UIWidget
+      id: qr
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 50
+      size: 212 212
+      image-source: /images/hostserver/pix
+
+    HSTexto
+      id: cafe1
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 262
+      margin-top: 100
+      color: #e8bc62
+      text: Pix (Brasil)
+
+    HSTexto
+      id: cafe2
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 262
+      margin-top: 130
+      text: Aponte a câmera
+
+    HSTexto
+      id: cafe3
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 262
+      margin-top: 150
+      text: do app do banco.
+
+    HSTexto
+      id: cafe4
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 262
+      margin-top: 186
+      color: #8fdc7a
+
+    HS_voltar
+      id: voltar8
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 32
+      margin-top: 268
+
+    HS_fora
+      id: doarFora
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 177
+      margin-top: 268
+      visible: false
+
+    HS_copiar
+      id: copiarPix
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 322
+      margin-top: 268

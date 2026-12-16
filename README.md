@@ -25,6 +25,19 @@ O repositório tem só o código deste projeto. O resto vem dos projetos origina
 5. `python ferramentas/tema.py` e `python ferramentas/gerar_arte.py`
 6. `instalador/montar.ps1` gera o instalador em `saida/` (precisa do Inno Setup 6)
 
+## Lançar uma versão
+
+1. Mude `VERSAO` em `nucleo.py` e rode `instalador/montar.ps1`. Saem dois arquivos em `saida/`:
+   - `Kaleria-HostServer-Atualizacao-X.Y.Z.exe`: só os arquivos deste projeto. É este que vai para as Releases.
+   - `Kaleria HostServer Setup X.Y.Z.exe`: completo, com gráficos e mapa. Não publique.
+2. Crie a Release com a tag `vX.Y.Z` e anexe o pacote de atualização.
+
+Ao abrir, o jogo consulta a última Release. Se a versão for maior, mostra o botão de atualizar e, com um clique, baixa o pacote, confere o SHA-256 informado pelo GitHub e instala. Se a versão mexer no Canary, no OTClient ou no mapa, o pacote não basta: cada pessoa precisa do instalador completo.
+
+## Textos e idiomas
+
+O código fica em português. A tradução para o inglês fica em `ferramentas/textos.py`, que gera `hostserver_en.otui` e `textos.lua`. Depois de mudar um texto ou um botão, rode `python ferramentas/gerar_arte.py`. Os outros idiomas do cliente usam o inglês nas nossas telas.
+
 ## Licenças
 
 Canary e MySQL são GPL-2.0 e o OTClient é MIT. Gráficos, sons e a marca Tibia pertencem à CipSoft e não estão neste repositório. O instalador não leva as músicas e os sons originais. Projeto de fã, sem ligação com a CipSoft.

@@ -2,6 +2,8 @@
 import os
 
 import numpy as np
+import pix
+import textos
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -165,11 +167,16 @@ BOTOES = {"meusmundos": ("ouro", 400, 46, "Meus mundos", 21), "amigos": ("pedra"
           "voc1": ("pedra", 204, 34, "Mago", 16), "voc2": ("pedra", 204, 34, "Druida", 16),
           "codigo": ("pedra", 130, 36, "Código", 16), "abrir": ("ouro", 130, 36, "Abrir", 16),
           "parar": ("pedra", 130, 36, "Parar", 16), "copiar": ("ouro", 130, 36, "Copiar código", 16),
-          "liberar": ("ouro", 420, 36, "Liberar no Windows", 16)}
-PAINEIS = {"mundos": "Meus mundos", "novomundo": "Novo mundo", "codigo": "Entrar com código", "personagens": "Quem vai jogar?",
+          "liberar": ("ouro", 420, 36, "Liberar no Windows", 16),
+          "atualizar": ("ouro", 400, 36, "Atualizar para nova versão", 16),
+          "regras": ("pedra", 99, 36, "Regras", 16), "salvar": ("ouro", 130, 36, "Salvar", 16),
+          "municao": ("pedra", 164, 34, "Munição infinita", 16),
+          "runas": ("pedra", 164, 34, "Runas infinitas", 16), "potions": ("pedra", 164, 34, "Potions infinitas", 16),
+          "fora": ("pedra", 130, 36, "Outros países", 16)}
+PAINEIS = {"mundos": "Meus mundos", "novomundo": "Novo mundo", "regras": "Regras do mundo", "cafe": "Um café pro dev", "codigo": "Entrar com código", "personagens": "Quem vai jogar?",
            "novopersonagem": "Novo personagem", "espera": "Só um instante",
            "amigos": "Jogar com amigos", "senha": "Este mundo tem senha", "convidar": "Chamar amigos"}
-LARGOS = ("mundos", "amigos")
+LARGOS = ("mundos", "amigos", "novomundo", "regras")
 
 
 def fazer_fonte(nome, arquivo, tam):
@@ -225,19 +232,26 @@ def main():
     print("logo", l.size)
     fazer_fonte("hostserver-grande", "palab.ttf", 19)
     fazer_fonte("hostserver-media", "verdanab.ttf", 13)
-    for nome, titulo in PAINEIS.items():
-        fazer_painel(titulo, 560 if nome in LARGOS else 460).save(os.path.join(saida, f"painel_{nome}.png"))
-    for nome, (tipo, w, h, txt, tam) in BOTOES.items():
-        for e, cores in ESTADOS[tipo].items():
-            b = botao(w, h, *cores)
-            d = ImageDraw.Draw(b)
-            f = ImageFont.truetype(FONTES + "palab.ttf", tam)
-            if tipo == "pedra":
-                d.text((w / 2, h / 2 + 1), txt, font=f, fill=(8, 10, 14), anchor="mm")
-            d.text((w / 2, h / 2), txt, font=f, fill=TEXTO[tipo][e], anchor="mm")
-            b.save(os.path.join(saida, f"{nome}_{e}.png"))
-    botao_lateral("Chamar amigos", "pedra").save(os.path.join(saida, "lateral_fechado.png"))
-    botao_lateral("Mundo aberto", "ouro").save(os.path.join(saida, "lateral_aberto.png"))
+    # As telas em portugues ficam na pasta, e em ingles na subpasta "en"
+    for pasta, t in ((saida, lambda x: x), (os.path.join(saida, "en"), textos.ARTE.__getitem__)):
+        os.makedirs(pasta, exist_ok=True)
+        for nome, titulo in PAINEIS.items():
+            fazer_painel(t(titulo), 560 if nome in LARGOS else 460).save(os.path.join(pasta, f"painel_{nome}.png"))
+        for nome, (tipo, w, h, txt, tam) in BOTOES.items():
+            for e, cores in ESTADOS[tipo].items():
+                b = botao(w, h, *cores)
+                d = ImageDraw.Draw(b)
+                f = ImageFont.truetype(FONTES + "palab.ttf", tam)
+                if tipo == "pedra":
+                    d.text((w / 2, h / 2 + 1), t(txt), font=f, fill=(8, 10, 14), anchor="mm")
+                d.text((w / 2, h / 2), t(txt), font=f, fill=TEXTO[tipo][e], anchor="mm")
+                b.save(os.path.join(pasta, f"{nome}_{e}.png"))
+        botao_lateral(t("Chamar amigos"), "pedra").save(os.path.join(pasta, "lateral_fechado.png"))
+        botao_lateral(t("Mundo aberto"), "ouro").save(os.path.join(pasta, "lateral_aberto.png"))
+    # QR do Pix: 4 pixels por quadradinho e a margem branca que os leitores exigem
+    m = np.pad(np.array(pix.qr(pix.texto_pix())), 4)
+    Image.fromarray(((1 - m) * 255).astype("uint8").repeat(4, 0).repeat(4, 1)).convert("RGB").save(os.path.join(saida, "pix.png"))
+    textos.gerar()
     # icone: o K do logo em um escudo escuro
     ic = Image.new("RGBA", (256, 256))
     d = ImageDraw.Draw(ic)

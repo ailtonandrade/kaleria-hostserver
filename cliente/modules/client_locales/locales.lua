@@ -71,8 +71,8 @@ function init()
 
     installLocales('/locales')
 
-    -- Kaleria: abre em portugues sem perguntar; da para trocar nas opcoes
-    local userLocaleName = g_settings.get('locale', 'pt')
+    -- Kaleria: comeca no idioma do Windows sem perguntar; o botao Language da tela inicial troca
+    local userLocaleName = g_settings.get('locale', os.getenv('TL_IDIOMA') or 'en')
     if userLocaleName ~= 'false' and setLocale(userLocaleName) then
         pdebug('Using configured locale: ' .. userLocaleName)
     else

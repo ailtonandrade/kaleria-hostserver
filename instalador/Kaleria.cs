@@ -10,12 +10,16 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Kaleria HostServer")]
 [assembly: AssemblyProduct("Kaleria HostServer")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+// A versao vem de nucleo.py, pelo montar.ps1
 
 static class Programa
 {
     const string Nome = "Kaleria HostServer";
+
+    static string T(string pt, string en)
+    {
+        return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt" ? pt : en;
+    }
 
     static int Netsh(string args)
     {
@@ -57,7 +61,7 @@ static class Programa
         string jogo = Path.Combine(pasta, "kaleria.py");
         if (!File.Exists(python) || !File.Exists(jogo))
         {
-            MessageBox.Show("Faltam arquivos do jogo.\n\nSe você abriu de dentro do .zip, extraia tudo primeiro.", Nome,
+            MessageBox.Show(T("Faltam arquivos do jogo.\n\nInstale de novo.", "Game files are missing.\n\nInstall it again."), Nome,
                             MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 1;
         }
@@ -68,7 +72,7 @@ static class Programa
         }
         catch (Win32Exception e)
         {
-            MessageBox.Show("Não consegui abrir o jogo.\n\n" + e.Message, Nome, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(T("Não consegui abrir o jogo.\n\n", "Couldn't open the game.\n\n") + e.Message, Nome, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

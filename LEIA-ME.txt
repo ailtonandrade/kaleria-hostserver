@@ -5,6 +5,37 @@ Abra "Kaleria HostServer.exe".
   Meus mundos        abre ou cria um mundo neste PC
   Jogar com amigos   mostra os mundos abertos na rede e os que você já visitou
 
+REGRAS DO MUNDO
+Ao criar um mundo, ou depois em Meus mundos > Regras (com o mundo fechado):
+  XP, Loot e Skill               de 1 (normal) a 999
+  Vida e Mana                    regeneração, de 1 (normal) a 99
+  Ataque                         velocidade do ataque, de 1 (normal) a 5
+  Gold inicial                   quanto cada personagem novo ganha, até 99999
+  Munição infinita               arrows, bolts, spears e armas de arremesso não gastam
+  Runas e Potions infinitas      usam sem gastar
+
+ENTRAR COMO GM
+Só o dono: depois de criar seu personagem, "GM Kaleria" aparece na lista de personagens do seu mundo.
+Seu personagem normal continua sem poderes. Comandos, escritos no chat:
+  /i demon helmet     cria um item (/i gold coin, 100 cria cem)
+  /m Demon            cria um monstro
+  /s Demon            cria um monstro que luta por você
+  /goto Nome          vai até um jogador ou criatura
+  /c Nome             traz um jogador até você
+  /town Thais         vai para uma cidade
+  /a 5                anda 5 passos, atravessando paredes
+  /up e /down         sobe e desce um andar
+  /ghost              fica invisível
+  /kick Nome          tira um jogador do mundo
+
+CHAT E WASD
+Enter liga e desliga o chat. Desligado, você anda com WASD.
+Com o chat desligado, Espaço ataca o próximo da battle list.
+
+ATUALIZAR
+Quando sair versão nova, aparece "Atualizar para nova versão" na tela inicial. Seus mundos continuam.
+Para saber disso, o jogo consulta o GitHub ao abrir. Sem internet, ele abre igual.
+
 CHAMAR AMIGOS
 1. Entre no seu mundo e clique em "Chamar amigos", no menu lateral, embaixo do Store.
 2. Ponha uma senha e um máximo de jogadores, se quiser, e clique em Abrir.
@@ -23,7 +54,7 @@ mundos\              seus mundos (faça backup com o jogo fechado)
 personagens\         cópias dos seus personagens
 jogador.json         sua identidade. Não mande para ninguém
 visitados.json       lista dos mundos onde você jogou
-servidor\config.lua  taxas de XP, skill e loot
+servidor\config.lua  outras opções do servidor (as regras do mundo mandam nas delas)
 
 Se for copiar para outro PC, use um caminho curto, como C:\Kaleria.
 Só jogue com quem você confia: dá para alterar a cópia de um personagem antes de levar.

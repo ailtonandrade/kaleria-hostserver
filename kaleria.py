@@ -5,6 +5,7 @@ import hmac
 import json
 import os
 import secrets
+import shutil
 import sys
 import threading
 import time
@@ -17,7 +18,7 @@ JOGADOR = os.path.join(n.RAIZ, "jogador.json")      # identidade deste PC, criad
 COPIAS = os.path.join(n.RAIZ, "personagens")        # copias dos meus personagens, para levar a outros mundos
 VISITADOS = os.path.join(n.RAIZ, "visitados.json")    # mundos onde ja joguei, com a foto da ultima posicao
 ACOES = ("mundo", "codigo", "visitar", "procurar", "foto", "personagem", "novo", "fechar",
-         "chamar", "parar", "ver_rede", "liberar")
+         "chamar", "parar", "ver_rede", "liberar", "atualizar", "regras")
 
 
 class Agente:
@@ -28,6 +29,7 @@ class Agente:
         self.achados, self.procurando, self.pede, self.pede_id = {}, False, None, 0
         self.ir, self.ir_id = None, 0
         self.rede = True
+        self.nova, self.instalador, self.fechou = None, "", False
         self.trava, self.token = threading.Lock(), secrets.token_hex(16)
         os.makedirs(COPIAS, exist_ok=True)
         try:
@@ -67,7 +69,8 @@ class Agente:
             f = n.ficha_mundo(m)
             id_ = f["id"] if f else ""
             ids.add(id_)
-            meus.append(self._linha(id_, m, estado="meu", jogadores=-1, maximo=0))
+            meus.append(self._linha(id_, m, estado="meu", jogadores=-1, maximo=0,
+                                    regras=f["regras"] if f else n.ler_regras(None)))
         achados = dict(self.achados)
         outros = [self._linha(i, a["nome"], jogadores=a["jogadores"], maximo=a["maximo"],
                               estado="cheio" if 0 < a["maximo"] <= a["jogadores"] else
@@ -81,7 +84,8 @@ class Agente:
                 "sala": self.sala, "salaId": self.sala_id, "ir": self.ir, "irId": self.ir_id,
                 "publico": bool(self.mundo and self.mundo.publico), "senhaMundo": self.mundo.senha if self.mundo else "", "rede": self.rede,
                 "maximo": self.mundo.maximo if self.mundo else 0,
-                "pede": self.pede, "pedeId": self.pede_id}
+                "pede": self.pede, "pedeId": self.pede_id,
+                "versaoNova": self.nova["versao"] if self.nova else "", "sair": bool(self.instalador)}
 
     def tarefa(self, inicio, f):
         with self.trava:
@@ -135,7 +139,9 @@ class Agente:
         meu = self.mundo and self.mundo.id == r["id"]
         levar = [{"nome": c["nome"], "level": c["level"], "voc": c["voc"], "copia": a, "de": c["mundo"]}
                  for a, c in self._copias().items() if c["nome"] not in nomes and not (meu and c["mundo"] == self.mundo.nome)]
-        self.sala, self.destino = {"mundo": r["mundo"], "personagens": aqui + levar}, (ip, acesso)
+        # O dono tambem pode entrar como GM
+        gm = [{"nome": n.NOME_GM, "level": 0, "voc": 0, "copia": "", "de": "", "gm": True}] if meu and (aqui or levar) else []
+        self.sala, self.destino = {"mundo": r["mundo"], "personagens": aqui + levar + gm}, (ip, acesso)
         self.sala_id += 1
 
     def _sala_do_codigo(self, codigo):
@@ -178,12 +184,22 @@ class Agente:
             if not self.mundo:
                 if d.get("criar") and nome.lower() in (m.lower() for m in n.listar_mundos()):
                     raise n.Erro("Você já tem um mundo com esse nome.")
-                m = n.Mundo(nome, self.avisar, self._guardar_copias, self.login)
+                m = n.Mundo(nome, self.avisar, self._guardar_copias, self.login, d.get("regras"))
                 self.mundo_nome = nome
                 m.hospedar()
                 self.mundo = m
             self._sala_do_codigo(self.meu_codigo())
         self.tarefa("Abrindo o mundo...", f)
+
+    def regras(self, d):
+        def f():
+            if self.mundo:
+                raise n.Erro("Salve e feche o mundo primeiro.")
+            nome = str(d.get("mundo", ""))
+            if nome not in n.listar_mundos():
+                raise n.Erro("Não achei esse mundo.")
+            n.mudar_regras(nome, d.get("regras"))
+        self.tarefa("Salvando as regras...", f)
 
     def codigo(self, d):
         self.tarefa("Procurando o mundo...", lambda: self._sala_do_codigo(str(d.get("codigo", ""))))
@@ -199,6 +215,14 @@ class Agente:
 
     def personagem(self, d):
         def f():
+            if d.get("gm"):
+                if not self.mundo:
+                    raise n.Erro("Só o dono entra como GM, com o mundo aberto.")
+                login, nome = self.mundo.preparar_gm(self.senha)
+                # Sem id: a foto e o personagem da lista de mundos continuam sendo os de verdade
+                self.ir = {"ip": self.destino[0], "login": login, "senha": self.senha, "nome": nome, "id": ""}
+                self.ir_id += 1
+                return
             c = self._copias().get(str(d.get("copia", ""))) if d.get("copia") else None
             if d.get("copia") and not c:
                 raise n.Erro("Não achei a cópia desse personagem.")
@@ -233,6 +257,21 @@ class Agente:
                     break
                 time.sleep(1)
         threading.Thread(target=f, daemon=True).start()
+
+    def ver_versao(self):
+        def f():
+            self.nova = n.procurar_atualizacao()
+        threading.Thread(target=f, daemon=True).start()
+
+    def atualizar(self, d=None):
+        """Com a atualizacao baixada, o estado manda o jogo fechar e main() chama o instalador."""
+        def f():
+            if self.mundo:
+                raise n.Erro("Salve e feche o mundo primeiro.")
+            if self.nova:
+                self.instalador = n.baixar_atualizacao(
+                    self.nova, lambda p: self.avisar(f"Baixando a atualização: {p}%"), lambda: self.fechou)
+        self.tarefa("Baixando a atualização...", f)
 
     def fechar(self, d=None):
         def f():
@@ -280,12 +319,17 @@ class Agente:
 def main():
     # O instalador olha esta marca para nao mexer nos arquivos com o jogo aberto
     main.marca = ctypes.windll.kernel32.CreateMutexW(None, False, "KaleriaAberto")
+    shutil.rmtree(os.path.join(n.RAIZ, "atualizacao"), ignore_errors=True)  # sobra da atualizacao anterior
     a = Agente()
+    a.ver_versao()
     n.abrir_jogo(a.servir(), a.token).wait()
+    a.fechou = True
     while a.ocupado:
         threading.Event().wait(0.3)
     if a.mundo:
         a.mundo.fechar()
+    if a.instalador:
+        n.instalar_atualizacao(a.instalador)
 
 
 if __name__ == "__main__":

@@ -1,11 +1,26 @@
 -- Tela inicial do Kaleria HostServer. Uma decisao por tela, como no Minecraft.
 -- Conversa com o programa escondido (kaleria.py), que liga o servidor e copia personagens.
 local janela, botao, convidar, porta, token, evento, mostrarOriginal, sairOriginal, listaOriginal, entrando, fotografia, visita, aqui
+local salvando, espaco, cafe, idioma
+-- Pagina de doacao para fora do Brasil (Ko-fi, PayPal...). Vazio = o botao nao aparece
+local DOAR_FORA = ''
 local tela, telaAntes, vocacao, pedido = 'menu', 'menu', 4, 0
-local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {} }, false
+local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '' }, false
 
 local VOCACOES = { 'Mago', 'Druida', 'Paladino', 'Cavaleiro', 'Mago', 'Druida', 'Paladino', 'Cavaleiro' }
-local TELAS = { 'mundos', 'amigos', 'senha', 'novomundo', 'codigo', 'personagens', 'novopersonagem', 'espera' }
+local TELAS = { 'mundos', 'amigos', 'senha', 'novomundo', 'codigo', 'personagens', 'novopersonagem', 'espera', 'cafe' }
+
+-- As telas existem em portugues e ingles (textos.lua); os outros idiomas do cliente usam o ingles
+local ingles = false
+local function T(t)
+    if not ingles or INGLES[t] then return ingles and INGLES[t] or t end
+    for _, p in ipairs(PADROES) do
+        local novo, achou = t:gsub(p[1], p[2])
+        if achou > 0 then return novo end
+    end
+    return t
+end
+local function arte(nome) return '/images/hostserver/' .. (ingles and 'en/' or '') .. nome end
 
 local function w(id) return janela:recursiveGetChildById(id) end
 
@@ -14,10 +29,18 @@ local function latin(t)
     return (tostring(t or ''):gsub('\194([\128-\191])', '%1'):gsub('\195([\128-\191])', function(c) return string.char(c:byte() + 64) end))
 end
 
+local function cantos()
+    local mostrar = janela:isVisible() and tela == 'menu'
+    if cafe then cafe:setVisible(mostrar) end
+    if idioma then idioma:setVisible(mostrar) end
+end
+
 local function desenharMenu()
     local aberto = estado.aberto ~= ''
     for _, id in ipairs({ 'meusmundos', 'amigos', 'sair' }) do w(id):setVisible(tela == 'menu' and not aberto) end
     for _, id in ipairs({ 'voltarmundo', 'convidar', 'fecharmundo' }) do w(id):setVisible(tela == 'menu' and aberto) end
+    w('atualizar'):setVisible(tela == 'menu' and not aberto and estado.versaoNova ~= '')
+    cantos()
 end
 
 local function listar(id, itens, aoJogar)
@@ -34,12 +57,23 @@ local function listar(id, itens, aoJogar)
     if primeiro then lista:focusChild(primeiro, MouseFocusReason) end
 end
 
+-- Regras do mundo: o maximo de cada uma. O programa confere de novo
+local REGRAS = { xp = 999, loot = 999, skill = 999, ataque = 5, vida = 99, mana = 99, ouro = 99999 }
+local INFINITOS = { 'municao', 'runas', 'potions' }
+
+local function lerRegras()
+    local r = {}
+    for _, nome in ipairs(INFINITOS) do r[nome] = w('infinito_' .. nome):isOn() end
+    for nome in pairs(REGRAS) do r[nome] = tonumber(w('regra_' .. nome):getText()) end
+    return r
+end
+
 local ESTADOS = { aberto = { 'Aberto', '#8fdc7a' }, senha = { 'Com senha', '#e8bc62' }, cheio = { 'Cheio', '#e07a6a' }, fechado = { 'Fechado', '#7d879c' }, meu = { '', '#ffffff' } }
 
 local function dia(quando)
     if quando == 0 then return '' end
     local d = os.date('%d/%m', quando)
-    return d == os.date('%d/%m') and 'hoje' or d
+    return d == os.date('%d/%m') and T('hoje') or d
 end
 
 -- Tabela de mundos, com a ultima foto do meu personagem em cada um
@@ -52,11 +86,11 @@ local function listarMundos(id, mundos, aoJogar)
         local linha = g_ui.createWidget('HSMundo', lista)
         linha.dados, linha.onDoubleClick = m, aoJogar
         linha:getChildById('nome'):setText(latin(m.nome))
-        linha:getChildById('detalhe'):setText(m.personagem ~= '' and latin(m.personagem) .. ', level ' .. m.level or 'Você ainda não jogou aqui')
+        linha:getChildById('detalhe'):setText(m.personagem ~= '' and latin(m.personagem) .. ', level ' .. m.level or T('Você ainda não jogou aqui'))
         local e = ESTADOS[m.estado]
-        linha:getChildById('estado'):setText(e[1])
+        linha:getChildById('estado'):setText(T(e[1]))
         linha:getChildById('estado'):setColor(e[2])
-        linha:getChildById('extra'):setText(m.jogadores >= 0 and m.jogadores .. (m.maximo > 0 and '/' .. m.maximo or '') .. ' jogando' or dia(m.quando))
+        linha:getChildById('extra'):setText(m.jogadores >= 0 and m.jogadores .. (m.maximo > 0 and '/' .. m.maximo or '') .. T(' jogando') or dia(m.quando))
         if m.foto:match('^[%w_]+%.png$') and g_resources.fileExists('/' .. m.foto) then
             local foto = linha:recursiveGetChildById('foto')
             foto:setImageSource('/' .. m.foto)
@@ -74,21 +108,36 @@ end
 
 local function listarAmigos()
     listarMundos('listaAmigos', estado.outros, visitarMundo)
-    w('amigosVazio'):setText(#estado.outros == 0 and 'Nenhum mundo aberto na sua rede.' or '')
+    w('amigosVazio'):setText(#estado.outros == 0 and T('Nenhum mundo aberto na sua rede.') or '')
     w('entrarAmigo'):setEnabled(#estado.outros > 0)
+end
+
+-- O mesmo painel cria um mundo e muda as regras de um que ja existe
+local function abrirRegras(mundo)
+    w('painel_novomundo'):setImageSource(arte('painel_' .. (mundo and 'regras' or 'novomundo')))
+    w('nomeMundo'):setText(mundo and mundo.nome or T('Meu Mundo'))
+    w('nomeMundo'):setEditable(not mundo)
+    w('criarMundo'):setVisible(not mundo)
+    w('salvarRegras'):setVisible(mundo ~= nil)
+    for nome in pairs(REGRAS) do w('regra_' .. nome):setText(tostring(mundo and mundo.regras[nome] or nome == 'ouro' and 0 or 1)) end
+    for _, nome in ipairs(INFINITOS) do w('infinito_' .. nome):setOn(mundo ~= nil and mundo.regras[nome]) end
 end
 
 function ir(para)
     if para == 'mundos' then
-        if #estado.mundos == 0 then para = 'novomundo' end
+        if #estado.mundos == 0 then
+            para = 'novomundo'
+            abrirRegras()
+        end
         listarMundos('listaMundos', estado.mundos, jogarMundo)
     elseif para == 'amigos' then
         listarAmigos()
     elseif para == 'personagens' then
         local itens = {}
         for _, p in ipairs(estado.sala.personagens) do
-            local d = (VOCACOES[p.voc] or '') .. ', level ' .. p.level
-            if p.de ~= '' then d = d .. '  (copiar de ' .. p.de .. ')' end
+            local d = T(VOCACOES[p.voc] or '') .. ', level ' .. p.level
+            if p.gm then d = T('com poderes, só para você') end
+            if p.de ~= '' then d = d .. T('  (copiar de ') .. p.de .. ')' end
             itens[#itens + 1] = { texto = p.nome, detalhe = d, dados = p }
         end
         if #itens == 0 then para = 'novopersonagem' end
@@ -100,7 +149,6 @@ function ir(para)
     desenharMenu()
     local campo = ({ novomundo = 'nomeMundo', codigo = 'campoCodigo', senha = 'campoSenha', novopersonagem = 'nomePersonagem' })[para]
     if campo then w(campo):focus() end
-    if para == 'novomundo' and w('nomeMundo'):getText() == '' then w('nomeMundo'):setText('Meu Mundo') end
 end
 
 local function entrarNoJogo(r)
@@ -110,7 +158,7 @@ local function entrarNoJogo(r)
     login:getChildById('serverHostTextEdit'):setText('http://' .. r.ip .. '/login.php')
     login:getChildById('serverPortTextEdit'):setText('8088')
     login:getChildById('httpLoginBox'):setChecked(true)
-    aqui = r.id
+    aqui = r.id ~= '' and r.id or nil
     janela:hide()
     entrando = true
     EnterGame.doLogin()
@@ -135,13 +183,13 @@ end
 
 -- Janela "Chamar amigos", igual dentro do jogo e no menu
 local function desenharConvidar()
-    if botao then botao:setImageSource('/images/hostserver/lateral_' .. (estado.publico and 'aberto' or 'fechado')) end
+    if botao then botao:setImageSource(arte('lateral_' .. (estado.publico and 'aberto' or 'fechado'))) end
     if not convidar or not convidar:isVisible() then return end
     local function c(id) return convidar:getChildById(id) end
     local aberto = estado.publico
-    c('frase'):setText(aberto and 'Pronto! Seu amigo abre o jogo, clica em\nJogar com amigos e escolhe ' .. estado.aberto .. '.'
-        or 'Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.')
-    c('rotulo'):setText(aberto and 'Se não aparecer na lista, mande o código:' or 'Senha (se quiser)')
+    c('frase'):setText(aberto and T('Pronto! Seu amigo abre o jogo, clica em\nJogar com amigos e escolhe ') .. estado.aberto .. '.'
+        or T('Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.'))
+    c('rotulo'):setText(T(aberto and 'Se não aparecer na lista, mande o código:' or 'Senha (se quiser)'))
     c('codigo'):setText(estado.codigo)
     for _, id in ipairs({ 'codigo', 'parar', 'copiar' }) do c(id):setVisible(aberto) end
     for _, id in ipairs({ 'senha', 'abrir', 'maximo', 'rotuloMaximo', 'dica' }) do c(id):setVisible(not aberto) end
@@ -158,7 +206,7 @@ function abrirConvidar()
         c('liberar').onClick = function() enviar('liberar') end
         c('copiar').onClick = function()
             g_window.setClipboardText(estado.codigo)
-            c('rotulo'):setText('Código copiado!')
+            c('rotulo'):setText(T('Código copiado!'))
         end
         c('maximo'):setValidCharacters('0123456789')
         convidar.onEscape = function() convidar:hide() end
@@ -202,21 +250,27 @@ local function atualizar(e)
     desenharConvidar()
     -- Dentro do jogo so a janela Chamar amigos interessa
     if g_game.isOnline() then
-        if e.erroId ~= antes.erroId then displayErrorBox('Kaleria HostServer', latin(e.erro)) end
+        if e.erroId ~= antes.erroId then displayErrorBox('Kaleria HostServer', T(latin(e.erro))) end
         return
     end
-    w('status'):setText(latin(e.status))
+    w('status'):setText(T(latin(e.status)))
+    -- Atualizacao baixada: o instalador troca os arquivos e abre o jogo de novo
+    if e.sair then return g_app.exit() end
     if not pronto then
         pronto = true
         return ir('menu')
     end
+    if salvando and not e.ocupado then
+        salvando = false
+        if e.erroId == antes.erroId then return ir('mundos') end
+    end
     if e.ocupado and tela ~= 'espera' then return ir('espera') end
     if e.erroId ~= antes.erroId then
         ir(tela == 'espera' and telaAntes or tela)
-        displayErrorBox('Kaleria HostServer', latin(e.erro))
+        displayErrorBox('Kaleria HostServer', T(latin(e.erro)))
     elseif e.pedeId ~= antes.pedeId then
         visita = e.pede.id
-        w('avisoSenha'):setText(e.pede.aviso == 'Senha errada.' and 'Senha errada. Tente de novo:' or 'Senha')
+        w('avisoSenha'):setText(e.pede.aviso == 'Senha errada.' and T('Senha errada. Tente de novo:') or ingles and 'Password' or 'Senha')
         w('campoSenha'):setText('')
         ir('senha')
     elseif e.irId ~= antes.irId then
@@ -265,7 +319,7 @@ end
 
 function jogarPersonagem()
     local linha = w('listaPersonagens'):getFocusedChild()
-    if linha then enviar('personagem', { nome = linha.dados.nome, copia = linha.dados.copia }) end
+    if linha then enviar('personagem', { nome = linha.dados.nome, copia = linha.dados.copia, gm = linha.dados.gm }) end
 end
 
 function escolherVocacao(v)
@@ -280,13 +334,43 @@ function mostrar()
     janela:focus()
 end
 
+-- Espaco ataca o proximo da battle list, na ordem em que ela esta na tela
+local function atacarProximo()
+    if not g_game.isOnline() then return end
+    local lista = g_ui.getRootWidget():recursiveGetChildById('battlePanel')
+    if not lista then return end
+    local alvos, atual = {}, 0
+    for _, linha in ipairs(lista:getChildren()) do
+        local c = linha.creature
+        -- NPC nao se ataca, e com o modo seguro ligado o servidor recusa atacar jogador
+        if c and linha:isVisible() and not c:isNpc() and not (c:isPlayer() and g_game.isSafeFight()) then
+            alvos[#alvos + 1] = c
+            if linha.isTarget then atual = #alvos end
+        end
+    end
+    local proximo = alvos[atual % math.max(1, #alvos) + 1]
+    -- Atacar de novo o mesmo alvo cancelaria o ataque
+    if proximo and proximo ~= g_game.getAttackingCreature() then g_game.attack(proximo) end
+end
+
 function aoEntrar()
     janela:hide()
     fotos = scheduleEvent(fotografarSempre, 5000)
+    -- Com o chat ligado o espaco e so espaco. Da para trocar a tecla nas opcoes do cliente
+    if not espaco then
+        espaco = true
+        Keybind.new('Movement', 'Attack Next Target', { [CHAT_MODE.ON] = '', [CHAT_MODE.OFF] = 'Space' }, '')
+        Keybind.bind('Movement', 'Attack Next Target', { { type = KEY_DOWN, callback = atacarProximo } }, modules.game_interface.getRootPanel())
+    end
+    -- Enter liga e desliga o chat (desligado = anda no WASD). Liga uma vez so: quem desmarcar nas opcoes fica sem
+    if not g_settings.getBoolean('kaleriaEnterChat', false) then
+        g_settings.set('kaleriaEnterChat', true)
+        modules.client_options.setOption('returnDisablesChat', true)
+    end
     -- Botao no menu lateral, embaixo do Store. So aparece no mundo aberto neste PC
     local painel = modules.game_mainpanel
     if not botao and estado.aberto ~= '' then
-        botao = painel.addStoreButton('chamarAmigos', 'Chamar amigos para este mundo', '/images/hostserver/lateral_fechado', abrirConvidar)
+        botao = painel.addStoreButton('chamarAmigos', T('Chamar amigos para este mundo'), arte('lateral_fechado'), abrirConvidar)
     end
     if botao then
         botao:setVisible(estado.aberto ~= '')
@@ -311,20 +395,71 @@ function init()
         return
     end
 
-    janela = g_ui.displayUI('hostserver')
+    ingles = modules.client_locales.getCurrentLocale().name ~= 'pt'
+    janela = g_ui.displayUI(ingles and 'hostserver_en' or 'hostserver')
     janela:hide()
+    -- Cantos da tela inicial: cafe pro dev e idioma
+    cafe = g_ui.createWidget('HSCanto', g_ui.getRootWidget())
+    cafe:setText('Donate a coffee for this older dev')
+    cafe:setWidth(300)
+    cafe:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    cafe:setMarginLeft(10)
+    cafe.onClick = function()
+        w('cafe4'):setText('')
+        ir('cafe')
+    end
+    idioma = g_ui.createWidget('HSCanto', g_ui.getRootWidget())
+    idioma:setText('Language')
+    idioma:setWidth(100)
+    idioma:addAnchor(AnchorRight, 'parent', AnchorRight)
+    idioma:setMarginRight(10)
+    idioma.onClick = function()
+        modules.client_locales.createWindow()
+        -- A fonte original deste titulo sai embaralhada
+        modules.client_locales.localesWindow:getFirstChild():setFont('hostserver-grande')
+    end
+    janela.onVisibilityChange = cantos
+    w('doarFora'):setVisible(DOAR_FORA ~= '')
+    w('doarFora').onClick = function() g_platform.openUrl(DOAR_FORA) end
+    w('voltar8').onClick = function() ir('menu') end
+    w('copiarPix').onClick = function()
+        g_window.setClipboardText(PIX)
+        w('cafe4'):setText(T('Código copiado!'))
+    end
     w('meusmundos').onClick = function() ir('mundos') end
     w('amigos').onClick = function() ir('amigos') enviar('procurar') end
     w('comcodigo').onClick = function() ir('codigo') end
     w('entrarAmigo').onClick = visitarMundo
     w('entrarSenha').onClick = function() enviar('visitar', { id = visita, chave = w('campoSenha'):getText() }) end
     w('sair').onClick = function() g_app.exit() end
+    w('atualizar').onClick = function() enviar('atualizar') end
     w('voltarmundo').onClick = function() enviar('mundo', { mundo = estado.aberto }) end
     w('convidar').onClick = abrirConvidar
     w('fecharmundo').onClick = function() enviar('fechar') end
-    w('novoMundo').onClick = function() ir('novomundo') end
+    w('novoMundo').onClick = function()
+        abrirRegras()
+        ir('novomundo')
+    end
+    w('verRegras').onClick = function()
+        local linha = w('listaMundos'):getFocusedChild()
+        if not linha then return end
+        abrirRegras(linha.dados)
+        ir('novomundo')
+    end
+    w('salvarRegras').onClick = function()
+        salvando = true
+        enviar('regras', { mundo = w('nomeMundo'):getText(), regras = lerRegras() })
+    end
+    for _, nome in ipairs(INFINITOS) do w('infinito_' .. nome).onClick = function(b) b:setOn(not b:isOn()) end end
+    for nome, maximo in pairs(REGRAS) do
+        local campo = w('regra_' .. nome)
+        campo:setValidCharacters('0123456789')
+        campo.onTextChange = function(c, texto)
+            if (tonumber(texto) or 0) > maximo then c:setText(tostring(maximo)) end
+        end
+    end
     w('jogarMundo').onClick = jogarMundo
-    w('criarMundo').onClick = function() enviar('mundo', { mundo = w('nomeMundo'):getText(), criar = true }) end
+    w('criarMundo').onClick = function() enviar('mundo', { mundo = w('nomeMundo'):getText(), criar = true, regras = lerRegras() }) end
     w('colar').onClick = function() w('campoCodigo'):setText(g_window.getClipboardText()) end
     w('entrarCodigo').onClick = function() enviar('codigo', { codigo = w('campoCodigo'):getText() }) end
     w('novoPersonagem').onClick = function() ir('novopersonagem') end
@@ -373,10 +508,14 @@ function terminate()
     if evento then removeEvent(evento) evento = nil end
     if not janela then return end
     disconnect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
+    if espaco then Keybind.delete('Movement', 'Attack Next Target') end
     EnterGame.show, CharacterList.show, g_game.safeLogout = mostrarOriginal, listaOriginal, sairOriginal
     if fotos then removeEvent(fotos) fotos = nil end
     if botao then botao:destroy() botao = nil end
     if convidar then convidar:destroy() convidar = nil end
+    if cafe then cafe:destroy() cafe = nil end
+    if idioma then idioma:destroy() idioma = nil end
+    janela.onVisibilityChange = nil
     janela:destroy()
     janela = nil
 end
