@@ -370,12 +370,20 @@ local function ponto(a)
     return math.floor(tonumber(x) / ampliado()), math.floor(tonumber(y) / ampliado())
 end
 
+local function coisaUtil(tile)
+    local u = tile and tile:getTopUseThing()
+    if not u or not u:isItem() or u:isGround() and u:getDefaultAction() == 0 then return end
+    if u:isContainer() or u:isLyingCorpse() or u:isUsable() or u:isForceUse() or u:getDefaultAction() == 2 or u:getDefaultAction() == 3 then return u end
+end
+
 -- O dedo e maior que o quadrado: se nao acertou ninguem, procura em volta do toque
 local function noToque(x, y)
     local p = { x = x, y = y }
     local pos, tile = mapa:getPosition(p), mapa:getTile(p)
     local c = tile and tile:getTopCreature()
     if c and c ~= eu() then return pos, tile, c end
+    -- Tocou em cheio em um corpo, alavanca ou porta: o bicho do lado nao conta
+    if coisaUtil(tile) or corposEm(tile) then return pos, tile end
     local meio = math.floor(mapa:getHeight() / mapa:getVisibleDimension().height * 0.45)
     for _, d in ipairs({ { 0, meio }, { 0, -meio }, { meio, 0 }, { -meio, 0 } }) do
         local t = mapa:getTile({ x = x + d[1], y = y + d[2] })
@@ -385,27 +393,24 @@ local function noToque(x, y)
     return pos, tile
 end
 
-local function coisaUtil(tile)
-    local u = tile and tile:getTopUseThing()
-    if not u or not u:isItem() or u:isGround() and u:getDefaultAction() == 0 then return end
-    if u:isContainer() or u:isLyingCorpse() or u:isUsable() or u:isForceUse() or u:getDefaultAction() == 2 or u:getDefaultAction() == 3 then return u end
-end
-
+-- Dois toques: o mesmo que o botao direito do mouse no controle classico
+local comecarUso
 local function usar(u)
     if u:isContainer() then
         abrir(u)
+    elseif u:isMultiUse() then
+        comecarUso(function(quem, onde) usarEm(u, quem, onde) end)
     else
         g_game.use(u)
     end
 end
 
-local function comecarUso(fazer)
+function comecarUso(fazer)
     usarCom = fazer
     mandar('mira', true)
 end
 
 -- Corpo no chao: dois toques rapidos pegam o loot. No corpo em que ja mexeu, dois toques abrem, para ver o que sobrou
-local corpo
 -- O servidor so pega tudo de uma vez do corpo fresco. Do que ja esta sumindo, abrimos sem mostrar e pegamos item por item
 local function colher(fila)
     local u = table.remove(fila, 1)
@@ -465,39 +470,68 @@ local function abrirCorpo(u)
     marcarCorpo(pos)
 end
 
+-- Controle classico no dedo. Um toque = botao esquerdo: anda (ou ataca o monstro). Dois toques = botao direito: usa.
+-- O segundo toque vale para o quadrado do primeiro, porque o mapa ja pode ter andado
+local primeiro
 local function tocar(x, y)
     local pos, tile, c = noToque(x, y)
     if usarCom then
         local fazer = usarCom
-        usarCom = nil
+        usarCom, primeiro = nil, nil
         mandar('mira', false)
         return fazer(c or tile and tile:getTopCreature(), tile)
     end
-    local antes = corpo
-    corpo = nil
-    if antes then
-        removeEvent(antes.evento)
-        if pos and pos.z == antes.pos.z and distancia(pos, antes.pos) <= 1 then 
-            local u = corposEm(g_map.getTile(antes.pos))
-            if u then return (mexidos[chave(antes.pos)] and abrirCorpo or pegarLoot)(u) end
-        end
-    end
+    if primeiro then removeEvent(primeiro.evento) end
+    primeiro = { pos = pos, bicho = c }
     if c then
         if c:isNpc() then
             if distancia(eu():getPosition(), c:getPosition()) <= 3 then return mandar('oi', true) end
         elseif c:isMonster() then
-            if g_game.getAttackingCreature() == c then return g_game.cancelAttack() end
+            if g_game.getAttackingCreature() == c then
+                primeiro.evento = scheduleEvent(function() if g_game.getAttackingCreature() == c then g_game.cancelAttack() end end, 350)
+                return
+            end
             return g_game.attack(c)
         end
     end
-    local u = coisaUtil(tile)
-    if corposEm(tile) then
-        corpo = { pos = pos }
-        corpo.evento = scheduleEvent(function() corpo = nil if g_game.isOnline() then eu():autoWalk(pos) end end, 330)
-        return
+    if not pos then return end
+    -- Em cima de algo que da para usar, espera um pouco: pode vir o segundo toque
+    local cima = tile and tile:getTopMoveThing()
+    if coisaUtil(tile) or corposEm(tile) or cima and cima:isItem() and cima:isPickupable() then
+        primeiro.evento = scheduleEvent(function() if g_game.isOnline() then eu():autoWalk(pos) end end, 350)
+    else
+        eu():autoWalk(pos)
     end
-    if u then return usar(u) end
-    if pos then eu():autoWalk(pos) end
+end
+
+local function tocarDeNovo()
+    local p = primeiro
+    primeiro = nil
+    if not p or not p.pos then return end
+    removeEvent(p.evento)
+    if p.bicho then return end
+    local tile = g_map.getTile(p.pos)
+    local morto = corposEm(tile)
+    if morto then return (mexidos[chave(p.pos)] and abrirCorpo or pegarLoot)(morto) end
+    local u = tile and tile:getTopUseThing()
+    if u and u:isItem() then usar(u) end
+end
+
+-- Arrastar do mapa: o que esta na ponta do dedo vai junto ate onde soltar
+local naMao
+local function pegar(x, y)
+    local tile = mapa:getTile({ x = x, y = y })
+    local c = tile and tile:getTopCreature()
+    local m = c and c ~= eu() and c or tile and tile:getTopMoveThing()
+    naMao = nil
+    if m and m:isCreature() and m ~= eu() then
+        naMao = m
+        return mandar('namao', { nome = utf8(m:getName()) })
+    elseif m and m:isItem() and not m:isGround() and not m:isNotMoveable() then
+        naMao = m
+        return mandar('namao', { id = m:getId(), n = m:getCount() })
+    end
+    mandar('namao', {})
 end
 
 local function menu(titulo, opcoes)
@@ -508,7 +542,9 @@ local function menu(titulo, opcoes)
 end
 
 local function segurar(x, y)
-    local pos, tile, c = noToque(x, y)
+    local pos, tile, c
+    if x then pos, tile, c = noToque(x, y) elseif primeiro and primeiro.pos then pos, tile, c = primeiro.pos, g_map.getTile(primeiro.pos), primeiro.bicho end
+    if primeiro then removeEvent(primeiro.evento) primeiro = nil end
     c = c or tile and tile:getTopCreature()
     local o, titulo = {}, 'O que fazer?'
     local function por(nome, f) o[#o + 1] = { nome, f } end
@@ -750,6 +786,8 @@ local function aoListarOfertas()
     mandar('ofertas', { compra = l[1], venda = l[2], ouro = dinheiro() })
 end
 
+-- Machado de mato, pe de cabra, foice, picareta, pa e os tres canivetes de exploracao
+local FERRAMENTAS = { [3308] = true, [3304] = true, [3453] = true, [3456] = true, [3457] = true, [9594] = true, [9596] = true, [9598] = true }
 local COMANDOS = {
     lojacompra = function(a)
         local i, n, bolsa = a:match('(%d+) (%d+) (%d)')
@@ -829,11 +867,32 @@ local COMANDOS = {
     anda = function(d) direcao = tonumber(d) end,
     para = function() direcao = nil end,
     toque = function(a) tocar(ponto(a)) end,
-    segura = function(a) segurar(ponto(a)) end,
+    -- O dedo voltou depois do primeiro toque: segura a acao dele ate saber se sao dois toques ou toque e segurar
+    segundo = function() if primeiro then removeEvent(primeiro.evento) end end,
+    duplo = tocarDeNovo,
+    segura = function(a) if a == 'antes' then segurar() else segurar(ponto(a)) end end,
+    pega = function(a) pegar(ponto(a)) end,
+    larga = function(para)
+        local m = naMao
+        naMao = nil
+        if not m then return end
+        local pos
+        if para:match('^m%d+ %d+$') then
+            local x, y = ponto(para)
+            pos = mapa:getPosition({ x = x, y = y })
+        elseif m:isItem() then
+            pos = acharLugar(para)
+        end
+        if pos then g_game.move(m, pos, m:isItem() and m:getCount() or 1) end
+    end,
+    olha = function(ref) local i = acharItem(ref) if i then g_game.look(i) end end,
     opcao = function(i) local f = acoes[tonumber(i)] acoes = {} if f then f() end end,
     item = function(ref)
         local i = acharItem(ref)
-        if i and i:isContainer() then abrir(i) else menuItem(ref) end
+        if not i then return end
+        -- Armadura e arma na mochila: dois toques vestem. O jogo marca toda arma como "usar em", entao so as ferramentas miram
+        if ref:sub(1, 1) == 'c' and i:getClothSlot() > 0 and not i:isContainer() and not FERRAMENTAS[i:getId()] and (i:isMultiUse() or not i:isUsable()) then return g_game.equipItem(i) end
+        usar(i)
     end,
     menuitem = menuItem,
     mover = function(a)

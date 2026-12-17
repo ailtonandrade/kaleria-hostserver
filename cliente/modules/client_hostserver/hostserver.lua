@@ -211,7 +211,9 @@ local function desenharConvidar()
     c('frase'):setText(aberto and T('Pronto! Seu amigo abre o jogo, clica em\nJogar com amigos e escolhe ') .. estado.aberto .. '.'
         or T('Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.'))
     c('rotulo'):setText(T(aberto and g_clock.millis() < copiou.codigo and 'Código copiado!' or aberto and 'Se não aparecer na lista, mande o código:' or 'Senha (se quiser)'))
-    c('codigo'):setText(estado.codigo)
+    -- So quando muda: trocar o texto tiraria a selecao de quem esta copiando
+    local function escrever(id, t) if c(id):getText() ~= t then c(id):setText(t) end end
+    escrever('codigo', estado.codigo)
     for _, id in ipairs({ 'codigo', 'parar', 'copiar' }) do c(id):setVisible(aberto) end
     for _, id in ipairs({ 'senha', 'abrir', 'maximo', 'rotuloMaximo', 'dica' }) do c(id):setVisible(not aberto) end
     c('liberar'):setVisible(aberto and not estado.rede)
@@ -223,11 +225,12 @@ local function desenharConvidar()
     end
     c('preparo'):setVisible(cel.preparando == true)
     if cel.preparando and not girando then andarBarra() end
-    c('dicaCelular'):setMarginTop((cel.qr ~= '' or cel.preparando) and (cel.qr ~= '' and 288 or 268) or 84)
+    c('dicaCelular'):setMarginTop((cel.qr ~= '' or cel.preparando) and (cel.qr ~= '' and 340 or 268) or 84)
     c('linkCelular'):setVisible(cel.qr ~= '')
     c('copiarLink'):setVisible(cel.qr ~= '')
     -- Na tela vai so o endereco, curto para digitar; o botao copia inteiro, com o convite que dispensa a senha
-    if cel.qr ~= '' then c('linkCelular'):setText(g_clock.millis() < copiou.link and T('Link copiado!') or (cel.link:gsub('/#.*', ''))) end
+    if cel.qr ~= '' then escrever('linkCelular', (cel.link:gsub('/#.*', ''))) end
+    c('rotuloCelular'):setText(T(g_clock.millis() < copiou.link and 'Link copiado!' or 'Jogar pelo celular'))
     c('dicaCelular'):setText(T(cel.preparando and 'Na primeira vez demora\nalguns segundos.'
         or cel.qr ~= '' and 'Aponte a câmera. No aviso\nde segurança, toque em\ndetalhes e continue.'
         or aberto and 'O celular não ficou pronto.\nClique em Parar e depois\nem Abrir.'
@@ -252,6 +255,8 @@ function abrirConvidar()
             copiou.link = g_clock.millis() + 2000
             desenharConvidar()
         end
+        -- Um clique no campo ja deixa tudo marcado, pronto para Ctrl+C
+        for _, id in ipairs({ 'codigo', 'linkCelular' }) do c(id).onClick = function(w) w:selectAll() end end
         c('maximo'):setValidCharacters('0123456789')
         convidar.onEscape = function() convidar:hide() end
     end

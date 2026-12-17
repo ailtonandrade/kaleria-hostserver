@@ -154,6 +154,10 @@
 #dica{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--t) + 56px);padding:7px 7px 7px 14px;border-radius:10px;display:flex;align-items:center;gap:10px;pointer-events:auto;white-space:nowrap}
 #hud #dica button{padding:7px 12px;border-radius:8px;color:var(--ouro)}
 #fantasma{position:fixed;margin:-58px 0 0 -24px;pointer-events:none;z-index:9;filter:drop-shadow(0 6px 8px #000)}
+#fantasma b{display:block;padding:6px 10px;border-radius:9px;background:#16214b;border:1px solid var(--ouro2,#c9983e);color:#fff;font:600 13px system-ui;white-space:nowrap}
+.toques{padding:9px 2px;border-bottom:1px solid rgba(96,122,200,.25)}
+.toques b{display:block;color:var(--ouro);font-size:15px;margin-bottom:2px}
+.toques span{font-size:14px;line-height:1.35}
 #fantasma img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated}
 
 #morte{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,rgba(70,8,5,.55),rgba(0,0,0,.86));pointer-events:auto;animation:surge .8s}

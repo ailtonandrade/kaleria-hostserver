@@ -460,6 +460,18 @@ HSCampo < TextEdit
   padding-left: 10
   padding-top: 5
 
+HSCopia < TextEdit
+  height: 34
+  font: hostserver-grande
+  color: #e8bc62
+  padding-left: 10
+  padding-top: 5
+  editable: false
+  selectable: true
+  change-cursor-image: true
+  selection-color: #101828
+  selection-background-color: #e8bc62
+
 HSLista < TextList
   background-color: #12151d
   border-color: #3a4358
@@ -615,7 +627,7 @@ HSControle < UIWidget
     margin-top: 266
 
 HSConvidar < UIWidget
-  size: 764 404
+  size: 764 434
   image-source: /images/hostserver/en/painel_convidar
   focusable: true
   anchors.centerIn: parent
@@ -671,15 +683,13 @@ HSConvidar < UIWidget
     margin-top: 184
     text: Empty = no limit
 
-  UILabel
+  HSCopia
     id: codigo
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 32
-    margin-top: 144
-    size: 420 26
-    font: hostserver-grande
-    color: #e8bc62
+    margin-top: 142
+    width: 280
 
   HS_liberar
     id: liberar
@@ -693,28 +703,28 @@ HSConvidar < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 32
-    margin-top: 344
+    margin-top: 374
 
   HS_parar
     id: parar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 177
-    margin-top: 344
+    margin-top: 374
 
   HS_abrir
     id: abrir
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 322
-    margin-top: 344
+    margin-top: 374
 
   HS_copiar
     id: copiar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 322
-    margin-top: 344
+    margin-top: 141
 
   HSTexto
     id: rotuloCelular
@@ -805,20 +815,24 @@ HSConvidar < UIWidget
     margin-left: 494
     margin-top: 84
 
-  HSTexto
+  HSCopia
     id: linkCelular
-    color: #ffffff
+    font: verdana-11px-antialised
+    height: 26
+    padding-top: 6
+    padding-left: 6
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 494
-    margin-top: 266
+    margin-top: 264
+    width: 214
 
   HS_copiarlink
     id: copiarLink
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 494
-    margin-top: 344
+    margin-top: 295
 
 
 UIWidget

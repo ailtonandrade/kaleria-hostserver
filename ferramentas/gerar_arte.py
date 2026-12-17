@@ -179,7 +179,7 @@ BOTOES = {"meusmundos": ("ouro", 400, 46, "Meus mundos", 21), "amigos": ("pedra"
 PAINEIS = {"mundos": "Meus mundos", "novomundo": "Novo mundo", "regras": "Regras do mundo", "cafe": "Um café pro dev", "codigo": "Entrar com código", "personagens": "Quem vai jogar?",
            "novopersonagem": "Novo personagem", "espera": "Só um instante",
            "amigos": "Jogar com amigos", "senha": "Este mundo tem senha", "convidar": "Chamar amigos", "controle": "Controle"}
-TAMANHOS = {"mundos": (560, 342), "amigos": (560, 300), "novomundo": (560, 300), "regras": (560, 300), "convidar": (740, 380)}
+TAMANHOS = {"mundos": (560, 342), "amigos": (560, 300), "novomundo": (560, 300), "regras": (560, 300), "convidar": (740, 410)}
 
 
 def fazer_fonte(nome, arquivo, tam):

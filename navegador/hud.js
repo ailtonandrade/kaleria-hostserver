@@ -32,7 +32,7 @@ window.Hud = (() => {
   let morto = false, escalaNormal = 1, janelaAgora = [0, 0], hud, seq = 1, chave = 'hud', folhaIcones = null, larguraIcones = 1, magias = []
   const esperas = new Map(), linhas = []
   const E = { vida: {}, equip: [], malas: [], perto: [], alvo: {}, skills: { lista: [] }, modo: {} }
-  let C = { joy: true, atalhos: true, barras: true, nomes: true, avisos: true, canhoto: false, tam: 'm', qtd: 9, ver: 0, ats: null, pos: {}, mini: true, zoom: 1, auto: null, loot: null }
+  let C = { joy: true, atalhos: true, barras: true, nomes: true, avisos: true, canhoto: false, tam: 'm', qtd: 9, ver: 0, ats: null, pos: {}, mini: true, zoom: 1, auto: null, loot: null, ajuda: false }
   const salvar = () => localStorage.setItem(chave, JSON.stringify(C))
   const jogo = t => FS.writeFile('/k/' + seq++, t)
   const img = i => h('img', { class: 'ic', src: `/item/${i[0]}-${i[1]}.png`, draggable: 'false', alt: '' })
@@ -80,7 +80,95 @@ window.Hud = (() => {
     return e
   }
 
-  // Um lugar de item: toque usa ou abre, segurar mostra opcoes, arrastar move
+  // Igual ao mapa: um toque olha, dois toques usam ou abrem
+  let vez = {}
+  function tocarItem(ref) {
+    const dois = vez.ref === ref && performance.now() - vez.t < 330
+    clearTimeout(vez.id)
+    if (dois) { vez = {}; return jogo('item ' + ref) }
+    vez = { ref, t: performance.now(), id: setTimeout(() => jogo('olha ' + ref), 330) }
+  }
+
+  // Solta o que veio na ponta do dedo: em um lugar de mochila, atalho ou no chao
+  function soltarEm(x, y, item, mover) {
+    const a = document.elementFromPoint(x, y), v = a?.closest('[data-ref]'), t = a?.closest('[data-at]'), mala = a?.closest('.mala')
+    if (t && item) escolherModo(+t.dataset.at, item)
+    else if (v) mover(v.dataset.ref)
+    else if (mala) mover([...mala.querySelectorAll('[data-ref]')].pop()?.dataset.ref || `c${mala.id.slice(4)}:0`)
+    else if (a?.id === 'toque' || a?.closest('#zona')) mover('m' + ponto(x, y))
+  }
+
+  // ---------------------------------------------------------------- toques no mapa
+  // O jogo responde (namao) se ha algo que se arrasta naquele ponto
+  let mao = null, ultimo = { t: 0, x: 0, y: 0 }
+  const ehSegundo = (x, y) => performance.now() - ultimo.t < 330 && Math.hypot(x - ultimo.x, y - ultimo.y) < 42
+  function tocarMapa(x, y, segundo) {
+    document.activeElement?.blur?.()
+    if (segundo) { ultimo.t = 0; return jogo('duplo') }
+    ultimo = { t: performance.now(), x, y }
+    jogo('toque ' + ponto(x, y))
+  }
+  function pegarDoMapa(x, y, achou) { mao = { x, y, achou }; jogo('pega ' + ponto(x, y)) }
+  function moverMao(x, y) {
+    if (!mao) return
+    mao.x = x; mao.y = y
+    if (!mao.e) return
+    mao.e.style.left = x + 'px'; mao.e.style.top = y + 'px'
+    hud.querySelectorAll('.sobre').forEach(s => s.classList.remove('sobre'))
+    document.elementFromPoint(x, y)?.closest('.vaga,.at')?.classList.add('sobre')
+  }
+  function largarMao(valeu) {
+    if (!mao) return
+    if (valeu && !mao.e) { mao.soltou = true; return } // a resposta do jogo ainda nao chegou
+    const m = mao
+    mao = null
+    m.e?.remove()
+    hud.querySelectorAll('.sobre').forEach(s => s.classList.remove('sobre'))
+    if (valeu) soltarEm(m.x, m.y, m.item, r => jogo('larga ' + r))
+  }
+  function naMao(d) {
+    if (!mao) return
+    if (!d.id && !d.nome) { mao = null; return }
+    mao.item = d.id ? [d.id, d.n] : null
+    document.body.append(mao.e = h('div', { id: 'fantasma' }, d.id ? img(mao.item) : h('b', {}, d.nome)))
+    mao.achou?.()
+    tremer(8)
+    moverMao(mao.x, mao.y)
+    if (mao.soltou) largarMao(true)
+  }
+  function areaDoMapa() {
+    const e = h('div', { id: 'toque' })
+    e.addEventListener('pointerdown', ev => {
+      if (ev.button) return
+      const x = ev.clientX, y = ev.clientY, segundo = ehSegundo(x, y)
+      let andou = false, feito = false
+      if (segundo) jogo('segundo')
+      prender(e, ev)
+      const t = setTimeout(() => { feito = true; tremer(14); jogo('segura ' + (segundo ? 'antes' : ponto(x, y))) }, segundo ? 450 : 800)
+      const mover = m => {
+        if (m.pointerId !== ev.pointerId || feito) return
+        if (!andou && Math.hypot(m.clientX - x, m.clientY - y) > 11) { andou = true; clearTimeout(t); pegarDoMapa(x, y) }
+        if (andou) moverMao(m.clientX, m.clientY)
+      }
+      const fim = m => {
+        if (m.pointerId !== ev.pointerId) return
+        clearTimeout(t)
+        e.removeEventListener('pointermove', mover); e.removeEventListener('pointerup', fim); e.removeEventListener('pointercancel', fim)
+        const valeu = m.type === 'pointerup'
+        if (valeu) engolirClique()
+        if (andou) largarMao(valeu); else if (!feito && valeu) tocarMapa(x, y, segundo)
+      }
+      e.addEventListener('pointermove', mover); e.addEventListener('pointerup', fim); e.addEventListener('pointercancel', fim)
+    })
+    return e
+  }
+  function ajudaToques() {
+    folha('Controle clássico', c => c.append(...[['Um toque', 'Anda até o lugar ou ataca o monstro. Na mochila, olha o item.'], ['Dois toques', 'Usa: come, abre porta e mochila, puxa alavanca, pega o loot.'],
+      ['Um toque e segurar', 'Abre as opções: olhar, seguir, usar em... Só segurar também abre.'], ['Arrastar', 'Leva o item para a mochila, para o chão ou para um atalho. Em cima do direcional, segure um instante antes de arrastar.']]
+      .map(([t, d]) => h('div', { class: 'toques' }, h('b', {}, t), h('span', {}, d))), h('button', { class: 'ouro largo', onclick: tirarFolha }, 'Entendi')))
+  }
+
+  // Um lugar de item: um toque olha, dois usam ou abrem, segurar mostra opcoes, arrastar move
   function vaga(ref, item, icone) {
     const e = h('div', { class: 'vaga' + (item ? ' cheia' : ''), 'data-ref': ref, html: item || !icone ? '' : svg(icone) })
     if (!item) return e
@@ -88,18 +176,13 @@ window.Hud = (() => {
     if (item[1] > 1) e.append(h('span', { class: 'qt' }, String(item[1])))
     const limpar = () => hud.querySelectorAll('.sobre').forEach(s => s.classList.remove('sobre'))
     return gesto(e, {
-      toque: () => jogo('item ' + ref), segura: () => jogo('menuitem ' + ref),
+      toque: () => tocarItem(ref), segura: () => { clearTimeout(vez.id); jogo('menuitem ' + ref) },
       arrasta: {
         imagem: () => img(item),
         sobre: (x, y) => { limpar(); document.elementFromPoint(x, y)?.closest('.vaga,.at')?.classList.add('sobre') },
         solta: (x, y, valeu) => {
           limpar()
-          const a = valeu && document.elementFromPoint(x, y)
-          if (!a) return
-          const v = a.closest('[data-ref]'), t = a.closest('[data-at]')
-          if (t) escolherModo(+t.dataset.at, item)
-          else if (v) { if (v.dataset.ref !== ref) jogo(`mover ${ref} ${v.dataset.ref}`) }
-          else if (a.id === 'toque') jogo(`mover ${ref} m${ponto(x, y)}`)
+          if (valeu) soltarEm(x, y, item, r => { if (r !== ref) jogo(`mover ${ref} ${r}`) })
         }
       }
     })
@@ -202,6 +285,7 @@ window.Hud = (() => {
           opcoes('Tamanho dos atalhos', 'tam', [['p', 'P'], ['m', 'M'], ['g', 'G']]),
           opcoes('Quantos atalhos', 'qtd', [[6, '6'], [9, '9'], [12, '12']]),
           botao('Loot: o que pegar e onde guardar', () => { alternar('menu'); abrirLoot() }),
+          botao('Ajuda dos toques', () => { alternar('menu'); ajudaToques() }),
           botao('Trocar roupa', () => { alternar('menu'); jogo('roupa') }),
           ...(document.documentElement.requestFullscreen ? [botao('Tela cheia', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())] : []),
           botao('Arrumar a tela', arrumar),
@@ -1002,7 +1086,7 @@ window.Hud = (() => {
     return p
   }
   const R = {
-    entrou() { morto = false; q('#morte')?.remove(); hud.hidden = false; aplicar(); pecasNoLugar(); document.getElementById('espera')?.remove() },
+    entrou() { morto = false; q('#morte')?.remove(); hud.hidden = false; aplicar(); pecasNoLugar(); document.getElementById('espera')?.remove(); if (!C.ajuda) { C.ajuda = true; salvar(); ajudaToques() } },
     saiu() { if (!morto) location.reload() },
     vida(d) {
       E.vida = d
@@ -1072,6 +1156,7 @@ window.Hud = (() => {
     pontos(d) { Mi.pontos = lista(d); pintar() },
     visto: verCaverna,
     pegou() { tremer(14) },
+    namao: naMao,
     loot(d) { Lo.principal = d.principal; Lo.onde = Object.fromEntries(lista(d.onde)); if (q('#t-loot')) telaLoot() },
     mochilas(d) { Lo.malas = lista(d) },
     lootitem({ id, nome }) {
@@ -1134,7 +1219,7 @@ window.Hud = (() => {
   function direcional() {
     const R = 46, bola = h('i'), j = h('div', { id: 'joy', html: '<svg viewBox="0 0 138 138"><path d="M62 17l7-7 7 7M62 121l7 7 7-7M17 62l-7 7 7 7M121 62l7 7-7 7"/></svg>' }, bola)
     const zona = h('div', { id: 'zona' }, j)
-    let quem = null, ultima = null, cx = 0, cy = 0, andou = false
+    let quem = null, ultima = null, cx = 0, cy = 0, andou = false, segundo = false, levando = false, feito = false, t1, t2
     const ir = d => { if (d === ultima) return; ultima = d; jogo(d == null ? 'para' : 'anda ' + d) }
     const centro = () => { j.style.left = cx + 'px'; j.style.top = cy + 'px' }
     const mexer = e => {
@@ -1154,19 +1239,44 @@ window.Hud = (() => {
     zona.addEventListener('pointerdown', e => {
       if (quem != null || e.button) return
       document.activeElement?.blur?.()
-      quem = e.pointerId; cx = e.clientX; cy = e.clientY; andou = false
+      quem = e.pointerId; cx = e.clientX; cy = e.clientY; andou = levando = feito = false
+      const x = cx, y = cy
+      segundo = ehSegundo(x, y)
+      if (segundo) jogo('segundo')
+      // Parado um instante em cima de um item: o dedo leva o item em vez de andar
+      clearTimeout(t1); clearTimeout(t2)
+      t1 = setTimeout(() => { if (!andou && !segundo) pegarDoMapa(x, y, () => { if (andou || quem == null) return; levando = true; zona.classList.remove('usando') }) }, 280)
+      t2 = setTimeout(() => {
+        if (andou) return
+        feito = true
+        largarMao(false)
+        zona.classList.remove('usando')
+        tremer(14)
+        jogo('segura ' + (segundo ? 'antes' : ponto(x, y)))
+      }, segundo ? 450 : 900)
       centro(); bola.style.transform = ''
       zona.classList.add('usando')
       prender(zona, e)
     })
-    zona.addEventListener('pointermove', e => { if (e.pointerId === quem) mexer(e) })
+    zona.addEventListener('pointermove', e => {
+      if (e.pointerId !== quem || feito) return
+      if (!levando) { mexer(e); if (andou) { clearTimeout(t1); clearTimeout(t2); if (mao && !mao.e) mao = null } return }
+      if (Math.hypot(e.clientX - cx, e.clientY - cy) > 11) clearTimeout(t2)
+      moverMao(e.clientX, e.clientY)
+    })
     const fim = e => {
       if (e.pointerId !== quem) return
+      const parado = Math.hypot(e.clientX - cx, e.clientY - cy) <= 11
       quem = null
+      clearTimeout(t1); clearTimeout(t2)
+      if (e.type === 'pointerup' && (!andou || feito)) engolirClique()
       zona.classList.remove('usando')
       ir(null)
+      if (levando && !feito) return largarMao(e.type === 'pointerup' && !parado)
+      if (mao && !levando) mao = null
+      if (feito) return
       // Toque sem arrastar continua valendo como toque no mapa
-      if (!andou && e.type === 'pointerup') jogo('toque ' + ponto(e.clientX, e.clientY))
+      if (!andou && e.type === 'pointerup') tocarMapa(e.clientX, e.clientY, segundo)
     }
     zona.addEventListener('pointerup', fim)
     zona.addEventListener('pointercancel', fim)
@@ -1223,7 +1333,7 @@ window.Hud = (() => {
     im.src = folhaIcones
     const d = (n, ic, t, f) => h('button', { class: 'redondo moldura', 'data-dock': n, 'aria-label': t, html: svg(ic), onclick: f })
     hud = h('div', { id: 'hud', hidden: '' },
-      gesto(h('div', { id: 'toque' }), { toque: (x, y) => { document.activeElement?.blur?.(); jogo('toque ' + ponto(x, y)) }, segura: (x, y) => jogo('segura ' + ponto(x, y)) }), direcional(),
+      areaDoMapa(), direcional(),
       h('div', { id: 'topo' },
         h('div', { id: 'nivel', class: 'moldura' }, h('small', {}, 'Nível'), h('b'), h('i')),
         h('div', { class: 'barra vida' }, h('i'), h('span')), h('div', { class: 'barra mana' }, h('i'), h('span'))),

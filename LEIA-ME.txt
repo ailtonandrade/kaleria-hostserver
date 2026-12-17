@@ -68,6 +68,8 @@ JOGAR PELO CELULAR
 3. O navegador avisa que a conexão não é particular, porque o certificado é feito no seu próprio PC.
    Toque em detalhes (ou avançado) e continue.
 4. Na primeira vez o celular baixa uns 135 MB do seu PC, sem gastar internet.
+- Toques: um toque anda ou ataca (e olha o item na mochila). Dois toques usam: comer, abrir, porta, alavanca.
+   Um toque e segurar abre as opções. Arrastar leva o item. Em cima do direcional, segure um instante antes de arrastar.
 - Mini mapa: arraste para onde quiser, toque nele para andar até o lugar. Liga e desliga no Menu.
 - Automação (botão do robô): ataque, cura, mana, poções, magias e runas sozinhas. Segure o botão para ligar ou desligar.
 - Loot: dois toques rápidos no bicho morto pegam o loot. Mais dois toques no mesmo corpo abrem ele.
