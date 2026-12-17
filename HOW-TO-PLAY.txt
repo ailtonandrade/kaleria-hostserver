@@ -12,9 +12,10 @@ WORLD RULES
 When creating a world, or later in My worlds > Rules (with the world closed):
   XP, Loot and Skill               1 (normal) to 999
   Health and Mana                  regeneration, 1 (normal) to 99
-  Attack                           attack speed, 1 (normal) to 5
+  Attack                           attack speed, 1 (normal) to 5. Spears break less to match
   Starting gold                    what each new character gets, up to 99999
   Infinite ammo, runes, potions    using them doesn't spend them
+  Infinite soul                    soul goes back to full by itself
 
 PLAY AS GM
 Owner only: after creating your character, "GM Kaleria" shows up on your world's character list.
@@ -23,6 +24,13 @@ Your normal character keeps no powers. Some chat commands:
 
 CHAT AND WASD
 Enter turns the chat on and off. When it's off, WASD walks and Space attacks the next creature on the battle list.
+
+BIGGER MAP ON PC
+At the bottom corner of the map, "Hotkeys", "Spells" and "Chat" hide each bar. With the chat hidden, Enter opens it to type.
+Loot no longer shows in the middle of the screen, only in the chat. To bring it back: Options > Interface > Console.
+
+CAVEBOT ON PC
+Open the menu under the Store and click the "Bot" button. Pick vBot_4.8 on the list and click Off to turn it on.
 
 CONTROLLER (XBOX AND PLAYSTATION)
 Connect it by cable or Bluetooth and play. Left stick walks, right stick moves the mouse.

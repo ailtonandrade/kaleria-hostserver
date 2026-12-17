@@ -13,10 +13,11 @@ REGRAS DO MUNDO
 Ao criar um mundo, ou depois em Meus mundos > Regras (com o mundo fechado):
   XP, Loot e Skill               de 1 (normal) a 999
   Vida e Mana                    regeneração, de 1 (normal) a 99
-  Ataque                         velocidade do ataque, de 1 (normal) a 5
+  Ataque                         velocidade do ataque, de 1 (normal) a 5. As spears quebram menos na mesma medida
   Gold inicial                   quanto cada personagem novo ganha, até 99999
   Munição infinita               arrows, bolts, spears e armas de arremesso não gastam
   Runas e Potions infinitas      usam sem gastar
+  Soul infinito                  o soul volta ao máximo sozinho
 
 ENTRAR COMO GM
 Só o dono: depois de criar seu personagem, "GM Kaleria" aparece na lista de personagens do seu mundo.
@@ -35,6 +36,14 @@ Seu personagem normal continua sem poderes. Comandos, escritos no chat:
 CHAT E WASD
 Enter liga e desliga o chat. Desligado, você anda com WASD.
 Com o chat desligado, Espaço ataca o próximo da battle list.
+
+MAPA MAIOR NO PC
+No canto de baixo do mapa, "Atalhos", "Magias" e "Chat" escondem cada barra. Com o chat escondido, Enter abre para escrever.
+O loot não aparece mais no meio da tela, só no chat. Para voltar: Opções > Interface > Console > mensagens de loot na tela.
+
+CAVEBOT NO PC
+Com o menu embaixo do Store aberto, clique no botão "Bot". Escolha o vBot_4.8 na lista e clique em Off para ligar.
+O bot vem do cliente OTClient e está em inglês. No celular, use a Automação.
 
 CONTROLE (XBOX E PLAYSTATION)
 Ligue no cabo ou no Bluetooth e jogue. Analógico esquerdo anda, direito move o mouse.

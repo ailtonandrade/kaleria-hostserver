@@ -60,7 +60,7 @@ end
 
 -- Regras do mundo: o maximo de cada uma. O programa confere de novo
 local REGRAS = { xp = 999, loot = 999, skill = 999, ataque = 5, vida = 99, mana = 99, ouro = 99999 }
-local INFINITOS = { 'municao', 'runas', 'potions' }
+local INFINITOS = { 'municao', 'runas', 'potions', 'soul' }
 
 local function lerRegras()
     local r = {}
@@ -512,6 +512,7 @@ function aoEntrar()
     local painel = modules.game_mainpanel
     -- Com o menu fechado, os botoes continuavam clicaveis fora do painel, sem aparecer
     painel.optionsController.ui.onPanel:setClipping(true)
+    ligarBarras(ingles)
     if not botao and estado.aberto ~= '' then
         botao = painel.addStoreButton('chamarAmigos', T('Chamar amigos para este mundo'), arte('lateral_fechado'), abrirConvidar)
     end

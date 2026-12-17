@@ -16,7 +16,7 @@ ARTE = {
     "Só abrir, sem entrar no jogo": "Just open it, without playing here",
     "Copiar link": "Copy link",
     "Liberar no Windows": "Allow in Windows", "Atualizar para nova versão": "Update to the new version", "Regras": "Rules",
-    "Salvar": "Save", "Munição infinita": "Infinite ammo", "Runas infinitas": "Infinite runes", "Potions infinitas": "Infinite potions",
+    "Salvar": "Save", "Munição infinita": "Infinite ammo", "Runas infinitas": "Infinite runes", "Potions infinitas": "Infinite potions", "Soul infinito": "Infinite soul",
     "Controle": "Controller", "Voltar ao padrão": "Reset", "Outros países": "International", "Novo mundo": "New world", "Regras do mundo": "World rules", "Entrar com código": "Join with a code",
     "Quem vai jogar?": "Who is playing?", "Novo personagem": "New character", "Só um instante": "Just a moment",
     "Este mundo tem senha": "This world has a password", "Um café pro dev": "A coffee for the dev", "Mundo aberto": "World is open",

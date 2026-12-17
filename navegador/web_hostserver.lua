@@ -62,10 +62,37 @@ function aoEntrar()
         modules.client_options.setOption('lootControlMode', 0, true)
         modules.client_options.setOption('mouseControlMode', 1)
     end
-    if KALERIA_WEB.celular == '1' then ligarHud() end
+    if KALERIA_WEB.celular == '1' then ligarHud() else ligarBarras(false) end
+end
+
+-- O cliente so grava as configuracoes ao fechar, e fechar a aba nao avisa: grava logo depois de cada mudanca
+local function gravarSempre()
+    local marcado
+    for _, nome in ipairs({ 'set', 'setDefault', 'setList', 'setNode', 'mergeNode', 'remove' }) do
+        local original = g_settings[nome]
+        if original then
+            g_settings[nome] = function(...)
+                if not marcado then
+                    marcado = scheduleEvent(function() marcado = nil g_settings.save() end, 1500)
+                end
+                return original(...)
+            end
+        end
+    end
+    -- Os atalhos da barra ficam em outro arquivo, que tambem so seria gravado ao fechar. Igual ao de antes, nao grava
+    local escrever, ultimo = g_resources.writeFileContents, {}
+    g_resources.writeFileContents = function(arquivo, texto)
+        if ultimo[arquivo] == texto and g_resources.fileExists(arquivo) then return true end
+        ultimo[arquivo] = texto
+        return escrever(arquivo, texto)
+    end
+    cycleEvent(function()
+        if g_game.isOnline() then modules.game_actionbar.ApiJson.saveData() end
+    end, 5000)
 end
 
 function init()
+    gravarSempre()
     mostrarOriginal, listaOriginal = EnterGame.show, CharacterList.show
     EnterGame.show = function() EnterGame.hide() end
     CharacterList.show = function() if entrando then return listaOriginal() end end

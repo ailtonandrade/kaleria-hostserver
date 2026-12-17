@@ -338,12 +338,18 @@ function magias()
     local voc = translateVocation(p:getVocation())
     for _, perfil in pairs(SpellInfo) do
         for _, m in pairs(perfil) do
-            if m.type == 'Instant' and not m.parameter and table.contains(m.vocations, voc) and m.level <= p:getLevel() then
+            -- Vao todas as da vocacao: a pagina separa as que criam runa, as que pedem nome e as de nivel maior
+            if table.contains(m.vocations, voc) then
                 local grupos = {}
                 for g in pairs(m.group) do grupos[#grupos + 1] = g end
-                lista[#lista + 1] = { n = utf8(m.name), f = utf8(m.words), i = m.clientId, id = m.id, lv = m.level, mp = m.mana, g = grupos, r = m.range }
+                lista[#lista + 1] = { n = utf8(m.name), f = utf8(m.words), i = m.clientId, id = m.id, lv = m.level, mp = m.mana, g = grupos, r = m.range,
+                    cria = m.type == 'Conjure' or nil, falta = m.level > p:getLevel() or nil }
             end
         end
+    end
+    -- A lista do cliente nao tem esta, e sem ela nao da para criar as outras runas
+    if table.contains({ 5, 6, 7 }, voc) then
+        lista[#lista + 1] = { n = 'Blank Rune', f = 'adori blank', i = 129, id = 9001, lv = 20, mp = 50, g = { 3 }, r = -1, cria = true, falta = p:getLevel() < 20 or nil }
     end
     table.sort(lista, function(a, b) return a.lv == b.lv and a.n < b.n or a.lv < b.lv end)
     mandar('magias', lista)

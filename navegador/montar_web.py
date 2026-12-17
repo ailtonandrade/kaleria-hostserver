@@ -32,6 +32,7 @@ def montar(raiz, site, motor=os.path.join(S, "motor"), avisar=lambda p: None):
             avisar(90 * (i + 1) // len(lista))
         for nome, f in extra.items(): por(nome, open(os.path.join(S, f), "rb").read())
         por("/modules/client_hostserver/hud.lua", open(os.path.join(S, "hud.lua"), "rb").read())
+        por("/modules/client_hostserver/barras.lua", open(os.path.join(jogo, "modules", "client_hostserver", "barras.lua"), "rb").read())
         sabem = npcs.ler(os.path.join(raiz, "servidor"))
         for nome, d in (("/npcs.json", sabem), ("/lugares.json", npcs.lugares(os.path.join(raiz, "servidor"), sabem))):
             por(nome, json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode())

@@ -310,7 +310,7 @@ HS_salvar < UIButton
     image-source: /images/hostserver/salvar_off
 
 HS_municao < UIButton
-  size: 164 34
+  size: 120 34
   image-source: /images/hostserver/municao_normal
 
   $hover !disabled:
@@ -323,7 +323,7 @@ HS_municao < UIButton
     image-source: /images/hostserver/municao_off
 
 HS_runas < UIButton
-  size: 164 34
+  size: 120 34
   image-source: /images/hostserver/runas_normal
 
   $hover !disabled:
@@ -336,7 +336,7 @@ HS_runas < UIButton
     image-source: /images/hostserver/runas_off
 
 HS_potions < UIButton
-  size: 164 34
+  size: 120 34
   image-source: /images/hostserver/potions_normal
 
   $hover !disabled:
@@ -347,6 +347,19 @@ HS_potions < UIButton
 
   $disabled:
     image-source: /images/hostserver/potions_off
+
+HS_soul < UIButton
+  size: 120 34
+  image-source: /images/hostserver/soul_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/soul_hover
+
+  $on:
+    image-source: /images/hostserver/soul_ativo
+
+  $disabled:
+    image-source: /images/hostserver/soul_off
 
 HS_fora < UIButton
   size: 130 36
@@ -1304,14 +1317,21 @@ UIWidget
       id: infinito_runas
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 202
+      margin-left: 160
       margin-top: 219
 
     HS_potions
       id: infinito_potions
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 372
+      margin-left: 288
+      margin-top: 219
+
+    HS_soul
+      id: infinito_soul
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 416
       margin-top: 219
 
     HS_voltar

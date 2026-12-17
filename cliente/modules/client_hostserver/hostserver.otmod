@@ -3,7 +3,7 @@ Module
   description: Tela inicial do Kaleria HostServer
   author: Kaleria HostServer
   sandboxed: true
-  scripts: [ textos, hostserver ]
+  scripts: [ textos, barras, hostserver ]
   dependencies: [ client_entergame, client_locales ]
   @onLoad: init()
   @onUnload: terminate()

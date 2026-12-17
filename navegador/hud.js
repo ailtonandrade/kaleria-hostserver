@@ -29,10 +29,10 @@ window.Hud = (() => {
   const prender = (e, ev) => { try { e.setPointerCapture(ev.pointerId) } catch { } }
   const lado = () => innerWidth > innerHeight ? 'd' : 'v'
 
-  let morto = false, escalaNormal = 1, janelaAgora = [0, 0], hud, seq = 1, chave = 'hud', folhaIcones = null, larguraIcones = 1, magias = []
+  let morto = false, escalaNormal = 1, janelaAgora = [0, 0], hud, seq = 1, chave = 'hud', folhaIcones = null, larguraIcones = 1, magias = [], todasMagias = []
   const esperas = new Map(), linhas = []
   const E = { vida: {}, equip: [], malas: [], perto: [], alvo: {}, skills: { lista: [] }, modo: {} }
-  let C = { joy: true, atalhos: true, barras: true, nomes: true, avisos: true, canhoto: false, tam: 'm', qtd: 9, ver: 0, ats: null, pos: {}, mini: true, zoom: 1, auto: null, loot: null, ajuda: false }
+  let C = { joy: true, atalhos: true, barras: true, nomes: true, avisos: true, avisoLoot: false, canhoto: false, tam: 'm', qtd: 9, ver: 0, ats: null, pos: {}, mini: true, zoom: 1, auto: null, loot: null, ajuda: false }
   const salvar = () => localStorage.setItem(chave, JSON.stringify(C))
   const jogo = t => FS.writeFile('/k/' + seq++, t)
   const img = i => h('img', { class: 'ic', src: `/item/${i[0]}-${i[1]}.png`, draggable: 'false', alt: '' })
@@ -281,7 +281,7 @@ window.Hud = (() => {
         const opcoes = (n, k, l) => h('div', { class: 'linha' }, n, h('div', { class: 'opcs' }, ...l.map(([v, t]) => h('button', { class: C[k] === v ? 'ligado' : '', onclick: () => { C[k] = v; refazer() } }, t))))
         const botao = (n, f) => h('button', { class: 'largo moldura', onclick: f }, n)
         c.replaceChildren(
-          ...[['Mini mapa', 'mini'], ['Direcional', 'joy'], ['Atalhos', 'atalhos'], ['Vida e mana', 'barras'], ['Nomes no mapa', 'nomes'], ['Mensagens na tela', 'avisos'], ['Modo canhoto', 'canhoto']].map(x => chave(...x)),
+          ...[['Mini mapa', 'mini'], ['Direcional', 'joy'], ['Atalhos', 'atalhos'], ['Vida e mana', 'barras'], ['Nomes no mapa', 'nomes'], ['Mensagens na tela', 'avisos'], ['Loot na tela', 'avisoLoot'], ['Modo canhoto', 'canhoto']].map(x => chave(...x)),
           opcoes('Tamanho dos atalhos', 'tam', [['p', 'P'], ['m', 'M'], ['g', 'G']]),
           opcoes('Quantos atalhos', 'qtd', [[6, '6'], [9, '9'], [12, '12']]),
           botao('Loot: o que pegar e onde guardar', () => { alternar('menu'); abrirLoot() }),
@@ -377,7 +377,7 @@ window.Hud = (() => {
   function usar(a) {
     tremer(6)
     if (a.t === 'f') return dizer(a.f)
-    jogo(a.t === 'alvo' ? 'proximo' : a.t === 'm' ? 'fala ' + a.m.f : `atalho ${a.id} ${a.modo}`)
+    jogo(a.t === 'alvo' ? 'proximo' : a.t === 'm' ? 'fala ' + (a.f || a.m.f) : `atalho ${a.id} ${a.modo}`)
   }
 
   function desenharAtalhos() {
@@ -387,7 +387,7 @@ window.Hud = (() => {
     g.replaceChildren(...Array.from({ length: C.qtd }, (_, n) => {
       const a = C.ats[n], e = h('div', { class: 'at moldura' + (!a ? ' vazio' : a.t === 'alvo' ? ' atacar' : ''), 'data-at': n })
       if (!a || a.t === 'alvo') e.innerHTML = svg(a ? 'espadas' : 'mais')
-      else if (a.t === 'm') e.append(iconeMagia(a.m.i, tam))
+      else if (a.t === 'm') { e.append(iconeMagia(a.m.i, tam)); if (a.r) e.append(h('span', { class: 'modo' }, a.r)) }
       else if (a.t === 'f') e.append(h('span', { class: 'txt' + (a.f.length > 8 ? ' longo' : '') }, a.f))
       else {
         e.append(img([a.id, 1]))
@@ -403,13 +403,32 @@ window.Hud = (() => {
   const MODOS = { mim: 'em mim', alvo: 'alvo', mira: 'mirar', equipar: 'equipar' }
   const FRASES = ['hi', 'trade', 'yes', 'bye', 'deposit all', 'mission', 'heal']
 
+  const GRUPOS = ['Ataque', 'Cura', 'Apoio', 'Criar runas e munição', 'Dos próximos níveis']
+  // Estas so funcionam com algo escrito depois
+  const PEDEM = { 'exura sio': 'Nome de quem vai ser curado', 'exura gran sio': 'Nome de quem vai ser curado', exiva: 'Nome de quem você procura', 'utevo res': 'Nome do monstro, em inglês', 'utevo res ina': 'Nome do monstro, em inglês', 'exani hur': '' }
+
+  function completar(n, m) {
+    const pronto = (texto, r) => guardar(n, { t: 'm', m, f: `${m.f} "${texto}`, r })
+    folha(m.n, c => {
+      if (m.f === 'exani hur') return c.append(h('button', { class: 'opcao', onclick: () => pronto('up', 'subir') }, 'Subir'), h('button', { class: 'opcao', onclick: () => pronto('down', 'descer') }, 'Descer'))
+      const campo = h('input', { class: 'campo', placeholder: PEDEM[m.f], maxlength: '30', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done' })
+      const ok = e => { e.preventDefault(); const t = campo.value.replace(/"/g, '').trim(); if (t) pronto(t, t.split(' ')[0].slice(0, 8)) }
+      c.append(h('p', { class: 'vazia' }, 'O atalho vai falar a magia já com este nome.'), h('form', { class: 'juntos', onsubmit: ok }, campo, h('button', { class: 'ouro' }, 'Salvar')))
+    })
+  }
+
   function escolher(n, aba = 'm') {
     folha('O que vai neste atalho?', (c, p) => {
       const b = (k, t) => h('button', { class: 'moldura' + (k === aba ? ' ligado' : ''), onclick: () => escolher(n, k) }, t)
       p.insertBefore(h('div', { class: 'abas' }, b('m', 'Magias'), b('i', 'Itens'), b('f', 'Texto'), b('o', 'Outros')), c)
       if (aba === 'm') {
-        if (!magias.length) return c.append(h('p', { class: 'vazia' }, 'Você ainda não tem magias neste nível.'))
-        c.append(...magias.map(m => h('button', { class: 'magia', onclick: () => guardar(n, { t: 'm', m }) }, iconeMagia(m.i, 36), h('span', {}, m.n, h('small', {}, m.f)), h('em', {}, m.mp + ' mana'))))
+        if (!todasMagias.length) return c.append(h('p', { class: 'vazia' }, 'A sua vocação não tem magias.'))
+        const tipo = m => m.falta ? 4 : m.cria ? 3 : lista(m.g).includes(1) ? 0 : lista(m.g).includes(2) ? 1 : 2
+        GRUPOS.forEach((titulo, t) => {
+          const ms = todasMagias.filter(m => tipo(m) === t)
+          if (ms.length) c.append(h('h4', { class: 'grupo' }, titulo), ...ms.map(m => h('button', { class: 'magia' + (m.falta ? ' falta' : ''), onclick: () => m.f in PEDEM ? completar(n, m) : guardar(n, { t: 'm', m }) },
+            iconeMagia(m.i, 36), h('span', {}, m.n, h('small', {}, m.f)), h('em', {}, m.falta ? 'nível ' + m.lv : m.mp + ' mana'))))
+        })
       } else if (aba === 'i') {
         // Mochila fechada: abre sozinha, e a lista se completa quando ela chega
         if (!E.malas.length) { jogo('abremochila'); setTimeout(() => q('#folha .itens') && E.malas.length && escolher(n, 'i'), 900) }
@@ -1117,7 +1136,9 @@ window.Hud = (() => {
       if (Math.abs(k - Module.escala) > .01) { Module.escala = k; dispatchEvent(new Event('resize')) }
     },
     magias(d) {
-      magias = lista(d)
+      todasMagias = lista(d)
+      // As que saem com um toque so: sao as da sugestao e da automacao
+      magias = todasMagias.filter(m => !m.cria && !m.falta && !(m.f in PEDEM))
       if (!C.ats) sugerir()
       desenharAtalhos()
       if (!C.auto) criarAuto()
@@ -1148,7 +1169,7 @@ window.Hud = (() => {
       const t = d.texto.replace(/\{\d+\|([^}]*)\}/g, '$1')
       // O robo usa pocao e runa sem parar: nao encher a tela com isso
       if (C.auto?.on && /^Using one of/.test(t)) return
-      avisar(t)
+      if (C.avisoLoot || !/^Loot of /.test(t)) avisar(t)
       anotar(d.modo === 20 ? 'f-olhar' : d.modo === 17 ? 'f-ruim' : 'f-jogo', '', t)
     },
     atalhar, oi: () => cumprimentar(),

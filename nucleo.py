@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.5.3"  # montar.ps1 le daqui
+VERSAO = "0.5.4"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -40,12 +40,13 @@ REGRAS = {"xp": (("rateExp",), 1, 999), "loot": (("rateLoot",), 1, 999), "skill"
           "ouro": ((), 0, 99999)}
 # O que pode ser infinito: nome na tela -> chaves do config.lua que mandam gastar
 INFINITOS = {"municao": ("removeWeaponAmmunition", "removeBeginningWeaponAmmunition"),
-             "runas": ("removeChargesFromRunes",), "potions": ("removeChargesFromPotions",)}
+             "runas": ("removeChargesFromRunes",), "potions": ("removeChargesFromPotions",),
+             "soul": ()}  # o servidor nao tem opcao para soul: quem enche e o script INICIO
 
 # Script do servidor, gravado a cada abertura: na primeira entrada de um personagem criado neste mundo,
 # poe na mochila o ouro inicial e, para o paladino, o quiver que o arco precisa (os outros itens vem do Canary).
 INICIO = """-- Gerado pelo Kaleria HostServer (nucleo.py). Muda sozinho ao abrir um mundo.
-local OURO, QUIVER = %d, 35562
+local OURO, QUIVER, SOUL = %d, 35562, %s
 local inicio = CreatureEvent("KaleriaInicio")
 
 function inicio.onLogin(player)
@@ -70,6 +71,22 @@ function inicio.onLogin(player)
 end
 
 inicio:register()
+
+-- Soul infinito: volta ao maximo a cada segundo
+if SOUL then
+	local soul = GlobalEvent("KaleriaSoul")
+	function soul.onThink()
+		for _, player in ipairs(Game.getPlayers()) do
+			local falta = player:getMaxSoul() - player:getSoul()
+			if falta > 0 then
+				player:addSoul(falta)
+			end
+		end
+		return true
+	end
+	soul:interval(1000)
+	soul:register()
+end
 """
 
 # Tabelas copiadas junto com o personagem, e a coluna que aponta para ele.
@@ -774,23 +791,26 @@ class Mundo:
             c = re.sub(rf"(?m)^{chave} = .*$", f"{chave} = {valor}", c)
         with open(arq, "w", encoding="utf-8", newline="\n") as f:
             f.write(c)
-        self._quebra(not self.regras["municao"])
+        self._quebra(not self.regras["municao"], self.regras["ataque"])
         with open(os.path.join(RAIZ, "servidor", "data", "scripts", "creaturescripts", "player", "kaleria_inicio.lua"),
                   "w", encoding="utf-8", newline="\n") as f:
-            f.write(INICIO % self.regras["ouro"])
+            f.write(INICIO % (self.regras["ouro"], str(self.regras["soul"]).lower()))
 
-    def _quebra(self, gasta):
+    def _quebra(self, gasta, ataque):
         """As opcoes do servidor so poupam a spear comum, flechas e bolts. Royal spear, estrelas e outras armas
-        de arremesso quebram por sorteio definido no item: zera a chance, guardando a original ao lado."""
+        de arremesso quebram por sorteio definido no item: zera a chance, guardando a original ao lado.
+        Com o ataque mais rapido a chance cai na mesma medida, senao as spears acabariam varias vezes mais cedo."""
+        def nova(m):
+            return str(max(1, round(int(m[2]) / ataque)) if gasta else 0)
         for arq, com, sem in (
-                (("items", "items.xml"), r'(key="breakChance" value=")(\d+)(")/>', r'\g<1>0\3 normal="\2"/>'),
-                (("scripts", "weapons", "scripts", "viper_star.lua"), r"(breakChance\()(\d+)(\))$", r"\g<1>0\3 -- normal \2")):
+                (("items", "items.xml"), r'(key="breakChance" value=")(\d+)(")/>', lambda m: f'{m[1]}{nova(m)}" normal="{m[2]}"/>'),
+                (("scripts", "weapons", "scripts", "viper_star.lua"), r"(breakChance\()(\d+)(\))$", lambda m: f"{m[1]}{nova(m)}) -- normal {m[2]}")):
             arq = os.path.join(RAIZ, "servidor", "data", *arq)
             with open(arq, "rb") as f:
                 antes = f.read().decode("latin-1")
-            c = re.sub(r'value="0" normal="(\d+)"', r'value="\1"', antes)
-            c = re.sub(r"breakChance\(0\) -- normal (\d+)", r"breakChance(\1)", c)
-            if not gasta:
+            c = re.sub(r'value="\d+" normal="(\d+)"', r'value="\1"', antes)
+            c = re.sub(r"breakChance\(\d+\) -- normal (\d+)", r"breakChance(\1)", c)
+            if not gasta or ataque > 1:
                 c = re.sub("(?m)" + com, sem, c)
             if c != antes:
                 with open(arq + ".tmp", "wb") as f:
