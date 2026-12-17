@@ -125,6 +125,18 @@ g_modules.autoLoadModules(99)
 g_modules.ensureModuleLoaded('corelib')
 g_modules.ensureModuleLoaded('gamelib')
 g_modules.ensureModuleLoaded('modulelib')
+-- A posicao guardada e a da area do jogo, sem a barra de titulo: perto do topo a barra some e nao da para arrastar.
+-- Esquece o que nao cabe na tela, e a janela abre no centro
+do
+    local altura = g_window.getDisplaySize().height
+    if g_settings.exists('window-size') and g_settings.getSize('window-size').height > altura - 64 then
+        g_settings.remove('window-size')
+    end
+    if g_settings.exists('window-pos') then
+        local y = g_settings.getPoint('window-pos').y
+        if y < 32 or y > altura - 100 then g_settings.remove('window-pos') end
+    end
+end
 g_modules.ensureModuleLoaded("startup")
 
 g_modules.autoLoadModules(999)
