@@ -71,6 +71,14 @@ function init()
 
     installLocales('/locales')
 
+    -- Kaleria: todo mundo conhece as skills pelo nome em ingles
+    local pt = installedLocales['pt']
+    if pt then
+        for _, nome in ipairs({ 'Skills', 'Magic Level', 'Fist Fighting', 'Club Fighting', 'Sword Fighting', 'Axe Fighting', 'Distance Fighting', 'Shielding', 'Fishing' }) do
+            pt.translation[nome] = nome
+        end
+    end
+
     -- Kaleria: comeca no idioma do Windows sem perguntar; o botao Language da tela inicial troca
     local userLocaleName = g_settings.get('locale', os.getenv('TL_IDIOMA') or 'en')
     if userLocaleName ~= 'false' and setLocale(userLocaleName) then

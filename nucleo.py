@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.5.5"  # montar.ps1 le daqui
+VERSAO = "0.5.6"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -87,6 +87,72 @@ if SOUL then
 	soul:interval(1000)
 	soul:register()
 end
+"""
+
+# O /addskill original soma treino, e quem treina devagar (o GM nao tem vocacao) parava no meio: a conta passa do limite.
+# Este grava o nivel direto: "100" deixa em 100, "+10" soma 10.
+ADDSKILL = """-- Escrito pelo Kaleria HostServer ao abrir o mundo. Mudancas aqui se perdem.
+local SKILLS = { fist = SKILL_FIST, club = SKILL_CLUB, sword = SKILL_SWORD, axe = SKILL_AXE, dist = SKILL_DISTANCE, shield = SKILL_SHIELD, fish = SKILL_FISHING }
+local USO = "Use: /addskill name, skill, 100 (sets to 100) or +10 (adds 10).\\nSkills: level, magic, fist, club, sword, axe, distance, shielding, fishing"
+
+local comando = TalkAction("/addskill")
+
+function comando.onSay(player, words, param)
+	logCommand(player, words, param)
+	local partes = param:split(",")
+	if #partes < 2 then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, USO)
+		return true
+	end
+	local alvo = Player(partes[1]:trim())
+	if not alvo then
+		player:sendCancelMessage("Player not found.")
+		return true
+	end
+
+	local nome, valor = partes[2]:trim():lower(), (partes[3] or "+1"):trim()
+	local numero = tonumber((valor:match("^%+?%s*(%d+)$")))
+	local skill
+	for comeco, id in pairs(SKILLS) do
+		if nome:sub(1, #comeco) == comeco then
+			skill = id
+		end
+	end
+	local magia, level = nome:sub(1, 3) == "mag" or nome == "ml", nome:sub(1, 3) == "lev" or nome == "lvl"
+	if not numero or not (skill or magia or level) then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, USO)
+		return true
+	end
+
+	local antes = level and alvo:getLevel() or magia and alvo:getBaseMagicLevel() or alvo:getSkillLevel(skill)
+	local novo = valor:sub(1, 1) == "+" and antes + numero or numero
+	if level then
+		novo = math.max(1, math.min(novo, 10000))
+		local falta = Game.getExperienceForLevel(novo) - alvo:getExperience()
+		if falta > 0 then
+			alvo:addExperience(falta, false)
+		elseif falta < 0 then
+			alvo:removeExperience(-falta, false)
+		end
+	elseif magia then
+		novo = math.min(novo, 1000)
+		alvo:setMagicLevel(novo)
+	else
+		novo = math.max(10, math.min(novo, 1000))
+		alvo:setSkillLevel(skill, novo)
+	end
+
+	local texto = string.format("%s: %s %d -> %d", alvo:getName(), nome, antes, novo)
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, texto)
+	if alvo:getId() ~= player:getId() then
+		alvo:sendTextMessage(MESSAGE_EVENT_ADVANCE, texto)
+	end
+	return true
+end
+
+comando:separator(" ")
+comando:groupType("god")
+comando:register()
 """
 
 # Tabelas copiadas junto com o personagem, e a coluna que aponta para ele.
@@ -679,7 +745,8 @@ def ficha_mundo(nome):
     try:
         with open(os.path.join(pasta_mundos(), nome, "mundo.json"), encoding="utf-8") as f:
             d = json.load(f)
-        return {"id": str(d["id"]), "senha": str(d["senha"]), "maximo": int(d.get("maximo", 0)), "regras": ler_regras(d.get("regras"))}
+        return {"id": str(d["id"]), "senha": str(d["senha"]), "maximo": int(d.get("maximo", 0)), "fechado": bool(d.get("fechado")),
+                "regras": ler_regras(d.get("regras"))}
     except (OSError, ValueError, KeyError):
         return None
 
@@ -706,6 +773,7 @@ class Mundo:
         self.pasta = os.path.join(pasta_mundos(), nome)
         self.dono, self.publico, self.senha, self.id, self.maximo = dono, False, "", "", 0
         self.gm = "gm" + dono
+        self.fechado = False  # o dono clicou em Parar: nao abre sozinho na rede da proxima vez
         self.senhas = senhas  # funcao id -> (senha do dono, senha do GM) deste mundo
         self.segredo = secrets.token_bytes(6)
         self.regras = ler_regras(regras)
@@ -731,6 +799,7 @@ class Mundo:
             if not ficha:
                 ficha = {"id": secrets.token_hex(8), "senha": "", "maximo": 0, "regras": self.regras}
             self.id, self.senha, self.maximo, self.regras = ficha["id"], ficha["senha"], ficha["maximo"], ficha["regras"]
+            self.fechado = ficha.get("fechado", False)
             self._anotar()
             self.senha_dono, self.senha_gm = self.senhas(self.id)
             # As duas contas sao deste PC: ao abrir, passam a usar as senhas que so valem aqui
@@ -795,6 +864,9 @@ class Mundo:
         with open(os.path.join(RAIZ, "servidor", "data", "scripts", "creaturescripts", "player", "kaleria_inicio.lua"),
                   "w", encoding="utf-8", newline="\n") as f:
             f.write(INICIO % (self.regras["ouro"], str(self.regras["soul"]).lower()))
+        with open(os.path.join(RAIZ, "servidor", "data", "scripts", "talkactions", "god", "add_skill.lua"),
+                  "w", encoding="utf-8", newline="\n") as f:
+            f.write(ADDSKILL)
 
     def _quebra(self, gasta, ataque):
         """As opcoes do servidor so poupam a spear comum, flechas e bolts. Royal spear, estrelas e outras armas
@@ -818,7 +890,11 @@ class Mundo:
                 os.replace(arq + ".tmp", arq)
 
     def _anotar(self):
-        _gravar_ficha(self.nome, {"id": self.id, "senha": self.senha, "maximo": self.maximo, "regras": self.regras})
+        _gravar_ficha(self.nome, {"id": self.id, "senha": self.senha, "maximo": self.maximo, "fechado": self.fechado, "regras": self.regras})
+
+    def parar(self):
+        self.publico, self.fechado = False, True
+        self._anotar()
 
     def chamar_amigos(self, senha, maximo=""):
         """O mundo abre so para o dono. A partir daqui ele aparece para os amigos e aceita a entrada deles."""
@@ -828,7 +904,7 @@ class Mundo:
         # Vazio = sem limite. O numero conta com o dono
         if maximo and not (re.fullmatch(r"[0-9]{1,3}", maximo) and int(maximo) >= 2):
             raise Erro("O máximo de jogadores vai de 2 a 999, contando com você.\n\nDeixe vazio para não ter limite.")
-        self.senha, self.maximo = senha, int(maximo or 0)
+        self.senha, self.maximo, self.fechado = senha, int(maximo or 0), False
         self._anotar()
         self.publico = True
 

@@ -263,7 +263,7 @@ window.Hud = (() => {
       }
     },
     skills: {
-      nome: 'Habilidades', desenha(c) {
+      nome: 'Skills', desenha(c) {
         const s = E.skills, st = s.stamina || 0
         c.replaceChildren(
           h('div', { class: 'rodape', style: 'margin:0 0 12px' }, h('span', {}, 'Experiência ', h('b', {}, num(s.xp))), h('span', {}, 'Stamina ', h('b', {}, `${st / 60 | 0}:${String(st % 60).padStart(2, '0')}`))),
@@ -1363,7 +1363,7 @@ window.Hud = (() => {
       h('nav', { id: 'dock' },
         d('menu', 'menu', 'Menu', () => alternar('menu')), d('equip', 'armadura', 'Equipamento', () => alternar('equip')),
         d('mala', 'mala', 'Mochila', () => E.malas.length ? E.malas.forEach(m => jogo('fecha ' + m.id)) : jogo('mochila')),
-        gesto(d('auto', 'auto', 'Automação', null), { toque: () => q('#t-auto') ? tirarTela('auto') : telaAuto(), segura: () => ligarAuto(!C.auto.on) }), d('perto', 'perto', 'Por perto', () => alternar('perto')), d('chat', 'chat', 'Conversa', chat), d('skills', 'barras', 'Habilidades', () => alternar('skills'))),
+        gesto(d('auto', 'auto', 'Automação', null), { toque: () => q('#t-auto') ? tirarTela('auto') : telaAuto(), segura: () => ligarAuto(!C.auto.on) }), d('perto', 'perto', 'Por perto', () => alternar('perto')), d('chat', 'chat', 'Conversa', chat), d('skills', 'barras', 'Skills', () => alternar('skills'))),
       h('button', { id: 'olho', class: 'redondo moldura', 'aria-label': 'Mostrar ou esconder a tela', html: svg('olho'), onclick: () => { C.ver = (C.ver + 1) % 3; salvar(); aplicar() } }))
     document.body.append(hud)
     ligarArrumar()

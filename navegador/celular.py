@@ -100,6 +100,14 @@ class Celular:
         os.rename(novo, site)
         return site
 
+    def adiantar(self):
+        try:
+            with self.trava:
+                os.makedirs(self.pasta, exist_ok=True)
+                self._preparar()
+        except Exception:  # ligar() tenta de novo e conta o erro
+            pass
+
     def ligar(self, ip, segredo, cartaz, entrada, jogo):
         """Demora alguns segundos na primeira vez. Se o mundo fechar no meio, desiste."""
         self.vez += 1

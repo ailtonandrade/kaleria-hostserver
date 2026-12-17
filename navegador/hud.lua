@@ -279,8 +279,8 @@ local function atualizar()
     end
     seMudou('perto', lista)
     seMudou('alvo', { id = alvo and alvo:getId() or 0, nome = alvo and utf8(alvo:getName()) or '', hp = alvo and alvo:getHealthPercent() or 0 })
-    local sk = { { 'Magia', p:getMagicLevel(), p:getMagicLevelPercent() } }
-    for i, nome in ipairs({ 'Punho', 'Clava', 'Espada', 'Machado', 'Distância', 'Escudo', 'Pesca' }) do
+    local sk = { { 'Magic Level', p:getMagicLevel(), p:getMagicLevelPercent() } }
+    for i, nome in ipairs({ 'Fist', 'Club', 'Sword', 'Axe', 'Distance', 'Shielding', 'Fishing' }) do
         sk[#sk + 1] = { nome, p:getSkillLevel(i - 1), p:getSkillLevelPercent(i - 1) }
     end
     local st = p:getStamina()

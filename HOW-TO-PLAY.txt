@@ -19,6 +19,7 @@ When creating a world, or later in My worlds > Rules (with the world closed):
 
 PLAY AS GM
 Owner only: after creating your character, "GM Kaleria" shows up on your world's character list.
+To change skills: /addskill Name, sword, 100 sets it to 100; +10 adds 10. Also level, magic, fist, club, axe, distance, shielding and fishing.
 Your normal character keeps no powers. Some chat commands:
   /i demon helmet, /i gold coin, 100, /m Demon, /goto Name, /c Name, /town Thais, /a 5, /up, /down, /ghost, /kick Name
 
@@ -44,6 +45,8 @@ INVITE FRIENDS
 3. First time only: click "Allow in Windows" and accept the prompt.
 On the other PC, on the same network, open the game, click "Play with friends" and pick your world.
 If it isn't there, click "Not on their list?" to see the code, and type it in "Join with a code" on the other PC.
+Your world opens to your network as soon as you enter it, with the last password you set. To keep it private, click Stop:
+it stays closed from then on, until you click Open.
 
 OPEN WITHOUT PLAYING
 In My worlds, click "Just open it, without playing here". The world stays open for friends and phones.

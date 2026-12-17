@@ -31,6 +31,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;
 #ir:active:enabled{filter:brightness(1.12);transform:translateY(1px)}
 #ir:disabled{color:#e8ecf8;background:linear-gradient(90deg,#b9822f var(--p,0%),#17214a 0);border-color:#5069b4;text-shadow:0 1px 3px #0a1026;font-size:17px}
 #aviso{min-height:20px;margin-top:10px;text-align:center;font:500 14px/1.4 system-ui,-apple-system,sans-serif;color:#a7b4d8}
+#mundo{margin:-4px 0 10px;text-align:center;font:500 14px/1.3 system-ui,-apple-system,sans-serif;color:#a7b4d8}#mundo:empty{display:none}#mundo b{color:#ffe3a3}
 #aviso.ruim{color:#ffab9c}
 #lista{display:none;max-height:236px;overflow:auto;overscroll-behavior:contain}
 #lista button,#outro{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:5px 12px;margin-bottom:8px;text-align:left;font:600 17px/1.2 var(--serifa);color:#dfe5f6;background:linear-gradient(180deg,#31478f,#1b2856);border:1px solid #4a62ab;border-radius:3px;box-shadow:inset 0 1px 0 rgba(176,198,255,.25)}
@@ -56,7 +57,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;
 </style><link rel="stylesheet" href="/hud.css"></head><body><div id="title-text" contenteditable virtualkeyboardpolicy="manual"></div>
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <div id="tela"><img class="logo" src="/logo.png" alt="Kaleria HostServer">
-<div id="cartao"><h1 id="titulo">Novo personagem</h1><input id="nome" maxlength="28" placeholder="Nome do personagem" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+<div id="cartao"><h1 id="titulo">Novo personagem</h1><div id="mundo"></div><input id="nome" maxlength="28" placeholder="Nome do personagem" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
 <div id="lista"></div><div id="sexo"><button data-v="1" aria-pressed="true">Masculino</button><button data-v="0" aria-pressed="false">Feminino</button></div><div id="voc"><button data-v="4" aria-pressed="true"><img src="/item/3264-1.png" alt="">Knight</button><button data-v="3" aria-pressed="false"><img src="/item/3277-1.png" alt="">Paladin</button><button data-v="1" aria-pressed="false"><img src="/item/3074-1.png" alt="">Sorcerer</button><button data-v="2" aria-pressed="false"><img src="/item/3066-1.png" alt="">Druid</button></div>
 <input id="chave" type="password" maxlength="28" placeholder="Senha do mundo" autocomplete="off"><button id="ir" disabled>Carregando...</button><button id="outro"></button><div id="aviso"></div></div></div>
 <script>
@@ -85,6 +86,7 @@ const achar=async()=>{
   if(lugar)return
   let m
   try{m=await(await fetch('/mundo')).json()}catch{throw'Não achei o mundo. Veja se o PC que hospeda está com ele aberto.'}
+  {const b=document.createElement('b');b.textContent=m.nome;$k('mundo')?.replaceChildren('Mundo ',b,m.jogadores>0?' · '+m.jogadores+' jogando':'')}
   lugar='kaleria:'+m.id;eu=JSON.parse(localStorage.getItem(lugar)||'null');criando=!eu}
 const pedir=async(d,r0)=>{
   let r

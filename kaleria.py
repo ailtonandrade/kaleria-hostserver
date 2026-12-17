@@ -223,8 +223,13 @@ class Agente:
                     raise n.Erro("Você já tem um mundo com esse nome.")
                 m = n.Mundo(nome, self.avisar, self._guardar_copias, self.login, d.get("regras"), self._senhas_do_dono)
                 self.mundo_nome = nome
+                # Os arquivos do celular vao sendo feitos enquanto o mapa carrega
+                threading.Thread(target=self.celular.adiantar, daemon=True).start()
                 m.hospedar()
                 self.mundo = m
+                # Ja abre para o celular, o navegador e os amigos, a nao ser que o dono tenha clicado em Parar
+                if not m.fechado and not d.get("so_abrir"):
+                    self._chamar(m.senha, str(m.maximo or ""), sozinho=True)
             # Abrir sem jogar: o mundo fica no ar para os amigos e o celular, com a senha e o maximo de antes
             if d.get("so_abrir"):
                 self._chamar(self.mundo.senha, str(self.mundo.maximo or ""))
@@ -279,7 +284,7 @@ class Agente:
         self.tarefa("Criando personagem...", lambda: self._entrar(
             novo={"nome": d.get("nome", ""), "vocacao": d.get("voc", 0), "sexo": d.get("sexo", 1)}))
 
-    def _chamar(self, senha, maximo):
+    def _chamar(self, senha, maximo, sozinho=False):
         m = self.mundo
         m.chamar_amigos(senha, maximo)
         ip = n.ips_locais()[0]
@@ -292,6 +297,8 @@ class Agente:
             try:
                 self.celular.ligar(ip, m.segredo.hex(), m.cartaz, n.PORTA_LOGIN, n.PORTA_JOGO)
             except Exception as e:  # sem celular, o mundo continua aberto para os PCs
+                if sozinho:  # ninguem pediu agora: a janela Chamar amigos ja explica
+                    return
                 self.erro = f"O celular não vai funcionar agora: {e}"[:300]
                 self.erro_id += 1
         if not self.celular.servidor:
@@ -306,7 +313,7 @@ class Agente:
 
     def parar(self, d):
         if self.mundo:
-            self.mundo.publico = False
+            self.mundo.parar()
 
     def ver_rede(self, d=None):
         def f():

@@ -21,6 +21,7 @@ Ao criar um mundo, ou depois em Meus mundos > Regras (com o mundo fechado):
 
 ENTRAR COMO GM
 Só o dono: depois de criar seu personagem, "GM Kaleria" aparece na lista de personagens do seu mundo.
+Para mudar skills: /addskill Nome, sword, 100 deixa em 100; com +10, soma 10. Vale para level, magic, fist, club, axe, distance, shielding e fishing.
 Seu personagem normal continua sem poderes. Comandos, escritos no chat:
   /i demon helmet     cria um item (/i gold coin, 100 cria cem)
   /m Demon            cria um monstro
@@ -66,7 +67,8 @@ CHAMAR AMIGOS
 3. Só na primeira vez: clique em "Liberar no Windows" e aceite o aviso.
 No outro PC, na mesma rede, é só abrir o jogo, clicar em "Jogar com amigos" e escolher o seu mundo.
 Se ele não estiver lá, clique em "Não apareceu na lista?" para ver o código, e digite em "Entrar com código" no outro PC.
-Até você fazer isso, o mundo é só seu. Fechar o jogo salva e fecha o mundo.
+O mundo já abre para a sua rede quando você entra nele, com a última senha usada. Para deixar só seu, clique em Parar:
+ele continua fechado nas próximas vezes, até você clicar em Abrir. Fechar o jogo salva e fecha o mundo.
 Quem já jogou no seu mundo entra de novo sem a senha, quando ele estiver aberto.
 
 ABRIR SEM JOGAR
@@ -76,7 +78,7 @@ Pode minimizar, mas não feche o jogo nem a tampa do notebook. Para encerrar: "S
 JOGAR PELO CELULAR
 1. O celular precisa estar no mesmo Wi-Fi do PC que abriu o mundo. Não precisa instalar nada nele.
 2. Em "Chamar amigos", com o mundo aberto, aponte a câmera para o QR code. Quem lê o QR entra sem a senha.
-   Se preferir, digite o endereço que aparece embaixo dele ou use "Copiar link".
+   O celular já liga sozinho quando o mundo abre. Se preferir, digite o endereço que aparece embaixo dele ou use "Copiar link".
 3. O navegador avisa que a conexão não é particular, porque o certificado é feito no seu próprio PC.
    Toque em detalhes (ou avançado) e continue.
 4. Na primeira vez o celular baixa uns 135 MB do seu PC, sem gastar internet.
