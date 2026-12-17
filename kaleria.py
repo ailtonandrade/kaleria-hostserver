@@ -109,6 +109,7 @@ class Agente:
         outros.sort(key=lambda x: (x["estado"] == "fechado", -x["quando"], x["nome"]))
         return {"ocupado": self.ocupado, "status": self.status, "erro": self.erro, "erroId": self.erro_id,
                 "mundos": meus, "outros": outros, "aberto": self.mundo.nome if self.mundo else "", "codigo": self.meu_codigo(),
+                "semRede": n.ips_locais()[0] == "127.0.0.1",
                 "sala": self.sala, "salaId": self.sala_id, "ir": self.ir, "irId": self.ir_id,
                 "publico": bool(self.mundo and self.mundo.publico), "senhaMundo": self.mundo.senha if self.mundo else "", "rede": self.rede,
                 "maximo": self.mundo.maximo if self.mundo else 0, "abriuId": self.abriu_id,
@@ -229,7 +230,8 @@ class Agente:
                 self._chamar(self.mundo.senha, str(self.mundo.maximo or ""))
                 self.abriu_id += 1
                 return
-            self._sala_do_codigo(self.meu_codigo())
+            # O dono entra direto no proprio PC: joga sem rede, e nao cai se o Wi-Fi cair
+            self._abrir_sala("127.0.0.1", segredo=self.mundo.segredo.hex())
         self.tarefa("Abrindo o mundo...", f)
 
     def regras(self, d):
@@ -279,10 +281,15 @@ class Agente:
     def _chamar(self, senha, maximo):
         m = self.mundo
         m.chamar_amigos(senha, maximo)
+        ip = n.ips_locais()[0]
+        if self.celular.servidor and f"//{ip}:" not in self.celular.link:  # o PC trocou de rede
+            self.celular.desligar()
+        if ip == "127.0.0.1":  # sem rede: nao ha como o celular chegar aqui
+            return
 
         def f():
             try:
-                self.celular.ligar(n.ips_locais()[0], m.segredo.hex(), m.cartaz, n.PORTA_LOGIN, n.PORTA_JOGO)
+                self.celular.ligar(ip, m.segredo.hex(), m.cartaz, n.PORTA_LOGIN, n.PORTA_JOGO)
             except Exception as e:  # sem celular, o mundo continua aberto para os PCs
                 self.erro = f"O celular não vai funcionar agora: {e}"[:300]
                 self.erro_id += 1

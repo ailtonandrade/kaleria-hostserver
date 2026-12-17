@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.5.1"  # montar.ps1 le daqui
+VERSAO = "0.5.2"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -120,8 +120,11 @@ def mysql_dir():
 
 def ips_locais():
     # So redes particulares: programas de banco e VPN criam adaptadores com endereco de internet
-    ips = [i for i in socket.gethostbyname_ex(socket.gethostname())[2]
-           if ipaddress.ip_address(i).is_private and not i.startswith(("127.", "169.254."))]
+    try:
+        todos = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:  # PC sem rede nenhuma
+        todos = []
+    ips = [i for i in todos if ipaddress.ip_address(i).is_private and not i.startswith(("127.", "169.254."))]
     # Redes de casa primeiro; VPN e rede de empresa costumam ser 10.x
     return sorted(set(ips), key=lambda i: (not i.startswith("192.168."), i)) or ["127.0.0.1"]
 

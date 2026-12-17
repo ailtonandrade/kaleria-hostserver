@@ -12,7 +12,7 @@ ARTE = {
     "Meus mundos": "My worlds", "Jogar com amigos": "Play with friends", "Sair": "Quit", "Voltar ao mundo": "Back to the world",
     "Salvar e fechar o mundo": "Save and close the world", "Chamar amigos": "Invite friends", "Voltar": "Back", "Novo": "New",
     "Jogar": "Play", "Criar": "Create", "Entrar": "Join", "Colar": "Paste", "Knight": "Knight", "Paladin": "Paladin",
-    "Sorcerer": "Sorcerer", "Druid": "Druid", "Código": "Code", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
+    "Sorcerer": "Sorcerer", "Druid": "Druid", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
     "Só abrir, sem entrar no jogo": "Just open it, without playing here",
     "Copiar link": "Copy link",
     "Liberar no Windows": "Allow in Windows", "Atualizar para nova versão": "Update to the new version", "Regras": "Rules",
@@ -23,6 +23,7 @@ ARTE = {
 }
 # Textos do hostserver.otui
 TELA = {
+    "Não apareceu na lista?": "Not on their list?", "Entrar com código": "Join with a code",
     "Jogar pelo celular": "Play on your phone", "Preparando...": "Getting ready...", "Máximo de jogadores": "Maximum players", "Vazio = sem limite": "Empty = no limit", "Senha": "Password", "Nome do mundo": "World name",
     "Gold inicial": "Starting gold", "1 é o normal.": "1 is normal.", "Ataque": "Attack", "Vida": "Health", "Código do convite": "Invite code",
     "Nome": "Name", "Vocação": "Vocation", "até 999": "up to 999", "até 99": "up to 99", "até 5": "up to 5",
@@ -35,9 +36,10 @@ MENSAGENS = {
     "Você ainda não jogou aqui": "You haven't played here yet", " jogando": " playing",
     "Nenhum mundo aberto na sua rede.": "No open worlds on your network.", "Meu Mundo": "My World",
     "  (copiar de ": "  (copy from ",
-    "Pronto! Seu amigo abre o jogo, clica em\nJogar com amigos e escolhe ": "Done! Your friend opens the game, clicks\nPlay with friends and picks ",
+    "Pronto! No outro PC, abra o jogo, clique em\nJogar com amigos e escolha ": "Done! On the other PC, open the game, click\nPlay with friends and pick ",
     "Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.": "Your friends will see the world on their list,\non the same network as you.",
-    "Se não aparecer na lista, mande o código:": "If it's not on their list, send the code:", "Senha (se quiser)": "Password (optional)",
+    "No outro PC, clique em Entrar com código:": "On the other PC, click Join with a code:",
+    "Este PC está sem rede.\nConecte no Wi-Fi e clique\nem Parar e em Abrir.": "This PC is offline.\nConnect to Wi-Fi, then\nclick Stop and Open.", "Senha (se quiser)": "Password (optional)",
     "Código copiado!": "Code copied!", "Link copiado!": "Link copied!", "Senha errada. Tente de novo:": "Wrong password. Try again:",
     "Abra o mundo e aponte\na câmera do celular\npara o código que vai\naparecer aqui.": "Open the world and point\nyour phone's camera at\nthe code that will\nshow up here.",
     "Na primeira vez demora\nalguns segundos.": "The first time takes\na few seconds.",

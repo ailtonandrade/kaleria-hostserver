@@ -1,4 +1,6 @@
 ﻿KALERIA HOSTSERVER - protótipo
+Seu próprio Tibia, no seu PC. Jogue sozinho, sem internet, ou com quem está na mesma rede, no PC ou no celular.
+Não dá para jogar com alguém de outra casa.
 
 JOGAR
 Abra "Kaleria HostServer.exe".
@@ -53,7 +55,8 @@ CHAMAR AMIGOS
 2. Ponha uma senha e um máximo de jogadores, se quiser, e clique em Abrir.
    O máximo conta com você, e a sua vaga fica sempre guardada. Para mudar: Parar, e Abrir de novo.
 3. Só na primeira vez: clique em "Liberar no Windows" e aceite o aviso.
-Seu amigo clica em "Jogar com amigos" e escolhe seu mundo. Se não aparecer, mande o código.
+No outro PC, na mesma rede, é só abrir o jogo, clicar em "Jogar com amigos" e escolher o seu mundo.
+Se ele não estiver lá, clique em "Não apareceu na lista?" para ver o código, e digite em "Entrar com código" no outro PC.
 Até você fazer isso, o mundo é só seu. Fechar o jogo salva e fecha o mundo.
 Quem já jogou no seu mundo entra de novo sem a senha, quando ele estiver aberto.
 

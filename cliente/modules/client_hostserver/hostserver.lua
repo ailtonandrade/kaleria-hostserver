@@ -185,6 +185,7 @@ end
 -- Janela "Chamar amigos", igual dentro do jogo e no menu
 -- Barra do celular: desliza ate o numero que o programa informou, com um brilho que passa enquanto trabalha
 local girando, cheio, passo = nil, 0, 0
+local verCodigo = false -- o codigo so aparece para quem nao achou o mundo na lista
 local copiou = { link = 0, codigo = 0 } -- ate quando mostrar o aviso de copiado
 local function andarBarra()
     girando = nil
@@ -208,13 +209,16 @@ local function desenharConvidar()
     if not convidar or not convidar:isVisible() then return end
     local function c(id) return convidar:getChildById(id) end
     local aberto = estado.publico
-    c('frase'):setText(aberto and T('Pronto! Seu amigo abre o jogo, clica em\nJogar com amigos e escolhe ') .. estado.aberto .. '.'
+    c('frase'):setText(aberto and T('Pronto! No outro PC, abra o jogo, clique em\nJogar com amigos e escolha ') .. estado.aberto .. '.'
         or T('Seus amigos vão ver o mundo na lista deles,\nna mesma rede que você.'))
-    c('rotulo'):setText(T(aberto and g_clock.millis() < copiou.codigo and 'Código copiado!' or aberto and 'Se não aparecer na lista, mande o código:' or 'Senha (se quiser)'))
+    c('rotulo'):setText(T(aberto and g_clock.millis() < copiou.codigo and 'Código copiado!' or aberto and 'No outro PC, clique em Entrar com código:' or 'Senha (se quiser)'))
     -- So quando muda: trocar o texto tiraria a selecao de quem esta copiando
     local function escrever(id, t) if c(id):getText() ~= t then c(id):setText(t) end end
     escrever('codigo', estado.codigo)
-    for _, id in ipairs({ 'codigo', 'parar', 'copiar' }) do c(id):setVisible(aberto) end
+    for _, id in ipairs({ 'codigo', 'copiar' }) do c(id):setVisible(aberto and verCodigo) end
+    c('rotulo'):setVisible(not aberto or verCodigo)
+    c('semLista'):setVisible(aberto and not verCodigo)
+    c('parar'):setVisible(aberto)
     for _, id in ipairs({ 'senha', 'abrir', 'maximo', 'rotuloMaximo', 'dica' }) do c(id):setVisible(not aberto) end
     c('liberar'):setVisible(aberto and not estado.rede)
     local cel = aberto and estado.celular or { qr = '' }
@@ -233,6 +237,7 @@ local function desenharConvidar()
     c('rotuloCelular'):setText(T(g_clock.millis() < copiou.link and 'Link copiado!' or 'Jogar pelo celular'))
     c('dicaCelular'):setText(T(cel.preparando and 'Na primeira vez demora\nalguns segundos.'
         or cel.qr ~= '' and 'Aponte a câmera. No aviso\nde segurança, toque em\ndetalhes e continue.'
+        or estado.semRede and 'Este PC está sem rede.\nConecte no Wi-Fi e clique\nem Parar e em Abrir.'
         or aberto and 'O celular não ficou pronto.\nClique em Parar e depois\nem Abrir.'
         or 'Abra o mundo e aponte\na câmera do celular\npara o código que vai\naparecer aqui.'))
 end
@@ -242,6 +247,7 @@ function abrirConvidar()
         convidar = g_ui.createWidget('HSConvidar', g_ui.getRootWidget())
         local function c(id) return convidar:getChildById(id) end
         c('fechar').onClick = function() convidar:hide() end
+        c('semLista').onClick = function() verCodigo = true desenharConvidar() end
         c('parar').onClick = function() enviar('parar') end
         c('abrir').onClick = function() enviar('chamar', { chave = c('senha'):getText(), maximo = c('maximo'):getText() }) end
         c('liberar').onClick = function() enviar('liberar') end
@@ -260,6 +266,7 @@ function abrirConvidar()
         c('maximo'):setValidCharacters('0123456789')
         convidar.onEscape = function() convidar:hide() end
     end
+    verCodigo = false
     convidar:getChildById('senha'):setText(latin(estado.senhaMundo))
     convidar:getChildById('maximo'):setText(estado.maximo > 0 and tostring(estado.maximo) or '')
     convidar:show()

@@ -1,4 +1,6 @@
 ﻿KALERIA HOSTSERVER - prototype
+Your own Tibia, on your PC. Play alone, without internet, or with people on the same network, on PC or phone.
+You can't play with someone in another house.
 
 PLAY
 Open "Kaleria HostServer.exe".
@@ -32,7 +34,8 @@ INVITE FRIENDS
 1. Enter your world and click "Invite friends" in the side menu, below Store.
 2. Set a password and a player limit if you want, then click Open.
 3. First time only: click "Allow in Windows" and accept the prompt.
-Your friend clicks "Play with friends" and picks your world. If it isn't listed, send the code.
+On the other PC, on the same network, open the game, click "Play with friends" and pick your world.
+If it isn't there, click "Not on their list?" to see the code, and type it in "Join with a code" on the other PC.
 
 OPEN WITHOUT PLAYING
 In My worlds, click "Just open it, without playing here". The world stays open for friends and phones.

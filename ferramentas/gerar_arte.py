@@ -165,7 +165,7 @@ BOTOES = {"meusmundos": ("ouro", 400, 46, "Meus mundos", 21), "amigos": ("pedra"
           "criar": ("ouro", 130, 36, "Criar", 16), "entrar": ("ouro", 130, 36, "Entrar", 16), "colar": ("pedra", 130, 36, "Colar", 16),
           "voc4": ("pedra", 204, 34, "Knight", 16), "voc3": ("pedra", 204, 34, "Paladin", 16),
           "voc1": ("pedra", 204, 34, "Sorcerer", 16), "voc2": ("pedra", 204, 34, "Druid", 16),
-          "codigo": ("pedra", 130, 36, "Código", 16), "abrir": ("ouro", 130, 36, "Abrir", 16),
+          "abrir": ("ouro", 130, 36, "Abrir", 16),
           "parar": ("pedra", 130, 36, "Parar", 16), "copiar": ("ouro", 130, 36, "Copiar código", 16),
           "liberar": ("ouro", 420, 36, "Liberar no Windows", 16),
           "atualizar": ("ouro", 400, 36, "Atualizar para nova versão", 16),

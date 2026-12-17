@@ -1,6 +1,10 @@
 # Kaleria HostServer
 
-Um servidor baseado em OpenTibia que funciona como um mundo do Minecraft: você abre o jogo, cria um mundo no seu PC e chama os amigos da mesma rede. Cada um pode levar uma cópia do próprio personagem.
+**Seu próprio Tibia, no seu PC.** Jogue sozinho, sem internet, ou em coop local com quem está na mesma rede, no PC ou no celular.
+
+Funciona como um mundo do Minecraft: você instala, abre o jogo, cria um mundo e joga. Não precisa compilar servidor, configurar banco nem mexer no roteador. Cada um pode levar uma cópia do próprio personagem para o mundo do outro.
+
+**Só na mesma rede.** O mundo não fica na internet, e não dá para jogar com alguém de outra casa. É de propósito: não tem mensalidade, conta para criar nem porta aberta para fora.
 
 ## Como funciona
 

@@ -191,19 +191,6 @@ HS_voc2 < UIButton
   $disabled:
     image-source: /images/hostserver/voc2_off
 
-HS_codigo < UIButton
-  size: 130 36
-  image-source: /images/hostserver/codigo_normal
-
-  $hover !disabled:
-    image-source: /images/hostserver/codigo_hover
-
-  $on:
-    image-source: /images/hostserver/codigo_ativo
-
-  $disabled:
-    image-source: /images/hostserver/codigo_off
-
 HS_abrir < UIButton
   size: 130 36
   image-source: /images/hostserver/abrir_normal
@@ -471,6 +458,14 @@ HSCopia < TextEdit
   selection-color: #101828
   selection-background-color: #e8bc62
 
+HSLink < UILabel
+  font: verdana-11px-antialised
+  color: #aab3c6
+  text-auto-resize: true
+
+  $hover:
+    color: #e8bc62
+
 HSLista < TextList
   background-color: #12151d
   border-color: #3a4358
@@ -681,6 +676,14 @@ HSConvidar < UIWidget
     margin-left: 302
     margin-top: 184
     text: Vazio = sem limite
+
+  HSLink
+    id: semLista
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 32
+    margin-top: 122
+    text: Não apareceu na lista?
 
   HSCopia
     id: codigo
@@ -1013,12 +1016,13 @@ UIWidget
       margin-left: 32
       margin-top: 264
 
-    HS_codigo
+    HSLink
       id: comcodigo
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 227
-      margin-top: 264
+      margin-left: 232
+      margin-top: 275
+      text: Entrar com código
 
     HS_entrar
       id: entrarAmigo
