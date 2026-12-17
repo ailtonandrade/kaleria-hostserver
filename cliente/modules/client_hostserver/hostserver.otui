@@ -191,6 +191,32 @@ HS_voc2 < UIButton
   $disabled:
     image-source: /images/hostserver/voc2_off
 
+HS_sexo1 < UIButton
+  size: 98 34
+  image-source: /images/hostserver/sexo1_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/sexo1_hover
+
+  $on:
+    image-source: /images/hostserver/sexo1_ativo
+
+  $disabled:
+    image-source: /images/hostserver/sexo1_off
+
+HS_sexo0 < UIButton
+  size: 98 34
+  image-source: /images/hostserver/sexo0_normal
+
+  $hover !disabled:
+    image-source: /images/hostserver/sexo0_hover
+
+  $on:
+    image-source: /images/hostserver/sexo0_ativo
+
+  $disabled:
+    image-source: /images/hostserver/sexo0_off
+
 HS_abrir < UIButton
   size: 130 36
   image-source: /images/hostserver/abrir_normal
@@ -1411,8 +1437,30 @@ UIWidget
       anchors.left: parent.left
       margin-left: 32
       margin-top: 84
-      width: 420
+      width: 204
       max-length: 28
+
+    HSTexto
+      id: tSexo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 248
+      margin-top: 66
+      text: Sexo
+
+    HS_sexo1
+      id: sexo1
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 248
+      margin-top: 84
+
+    HS_sexo0
+      id: sexo0
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 354
+      margin-top: 84
 
     HSTexto
       id: t4

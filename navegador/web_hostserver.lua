@@ -46,6 +46,8 @@ end
 
 function aoEntrar()
     print('KALERIA dentro do mundo')
+    -- Com o menu fechado, os botoes continuavam clicaveis fora do painel, sem aparecer
+    modules.game_mainpanel.optionsController.ui.onPanel:setClipping(true)
     if not espaco then
         espaco = true
         Keybind.new('Movement', 'Attack Next Target', { [CHAT_MODE.ON] = '', [CHAT_MODE.OFF] = 'Space' }, '')

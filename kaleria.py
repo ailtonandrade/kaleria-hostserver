@@ -276,7 +276,8 @@ class Agente:
         self.tarefa("Entrando...", f)
 
     def novo(self, d):
-        self.tarefa("Criando personagem...", lambda: self._entrar(novo={"nome": d.get("nome", ""), "vocacao": d.get("voc", 0)}))
+        self.tarefa("Criando personagem...", lambda: self._entrar(
+            novo={"nome": d.get("nome", ""), "vocacao": d.get("voc", 0), "sexo": d.get("sexo", 1)}))
 
     def _chamar(self, senha, maximo):
         m = self.mundo

@@ -12,7 +12,7 @@ ARTE = {
     "Meus mundos": "My worlds", "Jogar com amigos": "Play with friends", "Sair": "Quit", "Voltar ao mundo": "Back to the world",
     "Salvar e fechar o mundo": "Save and close the world", "Chamar amigos": "Invite friends", "Voltar": "Back", "Novo": "New",
     "Jogar": "Play", "Criar": "Create", "Entrar": "Join", "Colar": "Paste", "Knight": "Knight", "Paladin": "Paladin",
-    "Sorcerer": "Sorcerer", "Druid": "Druid", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
+    "Sorcerer": "Sorcerer", "Druid": "Druid", "Masculino": "Male", "Feminino": "Female", "Abrir": "Open", "Parar": "Stop", "Copiar código": "Copy code",
     "Só abrir, sem entrar no jogo": "Just open it, without playing here",
     "Copiar link": "Copy link",
     "Liberar no Windows": "Allow in Windows", "Atualizar para nova versão": "Update to the new version", "Regras": "Rules",
@@ -26,7 +26,7 @@ TELA = {
     "Não apareceu na lista?": "Not on their list?", "Entrar com código": "Join with a code",
     "Jogar pelo celular": "Play on your phone", "Preparando...": "Getting ready...", "Máximo de jogadores": "Maximum players", "Vazio = sem limite": "Empty = no limit", "Senha": "Password", "Nome do mundo": "World name",
     "Gold inicial": "Starting gold", "1 é o normal.": "1 is normal.", "Ataque": "Attack", "Vida": "Health", "Código do convite": "Invite code",
-    "Nome": "Name", "Vocação": "Vocation", "até 999": "up to 999", "até 99": "up to 99", "até 5": "up to 5",
+    "Nome": "Name", "Vocação": "Vocation", "Sexo": "Sex", "até 999": "up to 999", "até 99": "up to 99", "até 5": "up to 5",
     "Pix (Brasil)": "Pix (Brazil only)", "Aponte a câmera": "Scan it with", "do app do banco.": "your bank app.",
 }
 IGUAIS = {"?", "XP", "Loot", "Skill", "Mana"}

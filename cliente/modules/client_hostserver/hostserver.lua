@@ -4,7 +4,7 @@ local janela, botao, convidar, porta, token, evento, mostrarOriginal, sairOrigin
 local salvando, espaco, cafe, idioma, controle, controleCanto, controleBotao
 -- Pagina de doacao para fora do Brasil (Ko-fi, PayPal...). Vazio = o botao nao aparece
 local DOAR_FORA = ''
-local tela, telaAntes, vocacao, pedido = 'menu', 'menu', 4, 0
+local tela, telaAntes, vocacao, sexo, pedido = 'menu', 'menu', 4, 1, 0
 local estado, pronto = { ocupado = false, aberto = '', mundos = {}, outros = {}, versaoNova = '', celular = { qr = '', preparando = false, feito = 0 }, controle = { tipo = '', botoes = {}, mapa = {} } }, false
 
 local VOCACOES = { 'Sorcerer', 'Druid', 'Paladin', 'Knight', 'Sorcerer', 'Druid', 'Paladin', 'Knight' }
@@ -454,6 +454,11 @@ function escolherVocacao(v)
     for i = 1, 4 do w('voc' .. i):setOn(i == v) end
 end
 
+function escolherSexo(s)
+    sexo = s
+    for i = 0, 1 do w('sexo' .. i):setOn(i == s) end
+end
+
 function mostrar()
     if g_game.isOnline() or CharacterList.isVisible() then return end
     janela:show()
@@ -505,6 +510,8 @@ function aoEntrar()
     end
     -- Botao no menu lateral, embaixo do Store. So aparece no mundo aberto neste PC
     local painel = modules.game_mainpanel
+    -- Com o menu fechado, os botoes continuavam clicaveis fora do painel, sem aparecer
+    painel.optionsController.ui.onPanel:setClipping(true)
     if not botao and estado.aberto ~= '' then
         botao = painel.addStoreButton('chamarAmigos', T('Chamar amigos para este mundo'), arte('lateral_fechado'), abrirConvidar)
     end
@@ -618,11 +625,13 @@ function init()
     w('entrarCodigo').onClick = function() enviar('codigo', { codigo = w('campoCodigo'):getText() }) end
     w('novoPersonagem').onClick = function() ir('novopersonagem') end
     w('jogarPersonagem').onClick = jogarPersonagem
-    w('criarPersonagem').onClick = function() enviar('novo', { nome = w('nomePersonagem'):getText(), voc = vocacao }) end
+    w('criarPersonagem').onClick = function() enviar('novo', { nome = w('nomePersonagem'):getText(), voc = vocacao, sexo = sexo }) end
     for i = 1, 6 do w('voltar' .. i).onClick = function() ir('menu') end end
     for _, i in ipairs({ 3, 7 }) do w('voltar' .. i).onClick = function() ir('amigos') end end
     for i = 1, 4 do w('voc' .. i).onClick = function() escolherVocacao(i) end end
     escolherVocacao(4)
+    for i = 0, 1 do w('sexo' .. i).onClick = function() escolherSexo(i) end end
+    escolherSexo(1)
     ir('menu')
     modules.client_background.hideVersionLabel()
     for _, id in ipairs({ 'topLeftOnlinePlayers', 'topLeftDiscord', 'topLeftYoutube' }) do

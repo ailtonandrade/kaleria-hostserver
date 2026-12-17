@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.5.2"  # montar.ps1 le daqui
+VERSAO = "0.5.3"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -361,12 +361,13 @@ def criar_personagem(banco, conta, nome, vocacao, sexo=1):
         raise Erro("Nome inválido. Use só letras e espaço, de 2 a 28 letras.")
     if int(vocacao) not in (1, 2, 3, 4):
         raise Erro("Vocação inválida.")
+    homem = int(sexo) != 0
     if banco.sql(f"SELECT 1 FROM players WHERE name = {texto(nome)};"):
         raise Erro("Já existe um personagem com esse nome neste mundo.")
     banco.sql("INSERT INTO players (name, group_id, account_id, level, vocation, health, healthmax, experience, lookbody, "
               "lookfeet, lookhead, looklegs, looktype, maglevel, mana, manamax, manaspent, town_id, conditions, cap, sex) "
               f"VALUES ({texto(nome)}, 1, {int(conta)}, 8, {int(vocacao)}, 185, 185, 4200, 113, 115, 95, 39, "
-              f"{128 if sexo else 136}, 0, 90, 90, 0, 8, '', 470, {1 if sexo else 0});")
+              f"{128 if homem else 136}, 0, 90, 90, 0, 8, '', 470, {1 if homem else 0});")
     return nome
 
 
@@ -456,7 +457,8 @@ def _resposta_entrar(mundo, d):
             if d.get("personagem"):
                 nome = importar(mundo.banco, d["personagem"], conta)
             elif d.get("novo"):
-                nome = criar_personagem(mundo.banco, conta, d["novo"].get("nome", ""), d["novo"].get("vocacao", 0))
+                nome = criar_personagem(mundo.banco, conta, d["novo"].get("nome", ""), d["novo"].get("vocacao", 0),
+                                         d["novo"].get("sexo", 1))
             else:
                 nome = None
         except Exception:

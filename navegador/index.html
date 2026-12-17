@@ -22,10 +22,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;
 #nome:focus,#chave:focus{border-color:#f0c469;box-shadow:0 0 0 1px #f0c469}
 #chave{display:none;margin-top:10px}
 #nome::placeholder,#chave::placeholder{color:#8e9cc6}
-#voc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-#voc button{display:flex;align-items:center;gap:9px;height:50px;padding:0 10px;font:600 16px var(--serifa);color:#dfe5f6;background:linear-gradient(180deg,#31478f,#1b2856);border:1px solid #4a62ab;border-radius:3px;box-shadow:inset 0 1px 0 rgba(176,198,255,.25)}
+:is(#voc,#sexo){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+:is(#voc,#sexo) button{display:flex;align-items:center;gap:9px;height:50px;padding:0 10px;font:600 16px var(--serifa);color:#dfe5f6;background:linear-gradient(180deg,#31478f,#1b2856);border:1px solid #4a62ab;border-radius:3px;box-shadow:inset 0 1px 0 rgba(176,198,255,.25)}
 #voc img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
-#voc button[aria-pressed=true]{color:#ffe3a3;border-color:#f0c469;background:linear-gradient(180deg,#4a6ad0,#263c8c);box-shadow:0 0 0 1px #f0c469,inset 0 1px 0 rgba(200,215,255,.35)}
+:is(#voc,#sexo) button[aria-pressed=true]{color:#ffe3a3;border-color:#f0c469;background:linear-gradient(180deg,#4a6ad0,#263c8c);box-shadow:0 0 0 1px #f0c469,inset 0 1px 0 rgba(200,215,255,.35)}
+#sexo button{justify-content:center;height:42px}
 #ir{position:relative;overflow:hidden;display:block;width:100%;height:54px;margin-top:14px;font:700 20px var(--serifa);color:#241703;background:linear-gradient(180deg,#f0c469,#b97c2b);border:1px solid #ffe3a3;border-radius:3px;box-shadow:0 0 0 1px #1a1204,0 4px 14px rgba(4,8,24,.5)}
 #ir:active:enabled{filter:brightness(1.12);transform:translateY(1px)}
 #ir:disabled{color:#e8ecf8;background:linear-gradient(90deg,#b9822f var(--p,0%),#17214a 0);border-color:#5069b4;text-shadow:0 1px 3px #0a1026;font-size:17px}
@@ -38,7 +39,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;
 #lista small{display:block;font:500 13px system-ui,sans-serif;color:#a7b4d8}
 #outro{display:none;justify-content:center;min-height:44px;margin:10px 0 0;font-size:16px;background:none;border-style:dashed;box-shadow:none}
 #tela.escolha #lista{display:block}
-#tela.escolha :is(#nome,#voc){display:none}
+#tela.escolha :is(#nome,#sexo,#voc){display:none}
 #tela.tem #outro{display:flex}
 #espera{z-index:1;flex-direction:column;justify-content:center;gap:22px;font-size:18px}
 #espera i{width:150px;height:4px;border-radius:2px;overflow:hidden;background:#0a1026}
@@ -50,13 +51,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;
  #tela .logo{width:min(40vw,360px);margin:auto 0}
  #cartao{width:min(46vw,372px);margin:auto 0;padding-bottom:10px}
  #cartao h1{font-size:16px;padding:6px 0 5px;margin-bottom:9px}
- #lista{max-height:112px}#lista button{min-height:46px;margin-bottom:6px}#outro{min-height:36px;margin-top:7px}#nome{height:40px}#voc{gap:6px;margin-top:7px}#voc button{height:38px}#voc img{width:28px;height:28px}#ir{height:44px;margin-top:9px}#aviso{margin-top:6px}
+ #lista{max-height:112px}#lista button{min-height:46px;margin-bottom:6px}#outro{min-height:36px;margin-top:7px}#nome{height:40px}:is(#voc,#sexo){gap:6px;margin-top:7px}#voc button{height:38px}#sexo button{height:34px}#voc img{width:28px;height:28px}#ir{height:44px;margin-top:9px}#aviso{margin-top:6px}
 }
 </style><link rel="stylesheet" href="/hud.css"></head><body><div id="title-text" contenteditable virtualkeyboardpolicy="manual"></div>
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <div id="tela"><img class="logo" src="/logo.png" alt="Kaleria HostServer">
 <div id="cartao"><h1 id="titulo">Novo personagem</h1><input id="nome" maxlength="28" placeholder="Nome do personagem" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
-<div id="lista"></div><div id="voc"><button data-v="4" aria-pressed="true"><img src="/item/3264-1.png" alt="">Knight</button><button data-v="3" aria-pressed="false"><img src="/item/3277-1.png" alt="">Paladin</button><button data-v="1" aria-pressed="false"><img src="/item/3074-1.png" alt="">Sorcerer</button><button data-v="2" aria-pressed="false"><img src="/item/3066-1.png" alt="">Druid</button></div>
+<div id="lista"></div><div id="sexo"><button data-v="1" aria-pressed="true">Masculino</button><button data-v="0" aria-pressed="false">Feminino</button></div><div id="voc"><button data-v="4" aria-pressed="true"><img src="/item/3264-1.png" alt="">Knight</button><button data-v="3" aria-pressed="false"><img src="/item/3277-1.png" alt="">Paladin</button><button data-v="1" aria-pressed="false"><img src="/item/3074-1.png" alt="">Sorcerer</button><button data-v="2" aria-pressed="false"><img src="/item/3066-1.png" alt="">Druid</button></div>
 <input id="chave" type="password" maxlength="28" placeholder="Senha do mundo" autocomplete="off"><button id="ir" disabled>Carregando...</button><button id="outro"></button><div id="aviso"></div></div></div>
 <script>
 // Se algo falhar no aparelho, avisa na tela e conta para o PC que hospeda
@@ -70,8 +71,8 @@ window.$k=id=>document.getElementById(id);const canvas=$k('canvas'),aviso=window
 // O proprio botao mostra o download enchendo
 window.botao=(t,livre,p)=>{const b=$k('ir');if(b){b.textContent=t;b.disabled=!livre;b.style.setProperty('--p',(p||0)+'%')}}
 const celular=matchMedia('(pointer:coarse)').matches||/android|iphone|ipad/i.test(navigator.userAgent)||new URLSearchParams(location.search).has('celular')
-let voc=4
-document.querySelectorAll('#voc button').forEach(b=>b.onclick=()=>{voc=+b.dataset.v;document.querySelectorAll('#voc button').forEach(x=>x.setAttribute('aria-pressed',x===b))})
+const escolhido={voc:4,sexo:1}
+for(const g in escolhido)document.querySelectorAll('#'+g+' button').forEach((b,_,todos)=>b.onclick=()=>{escolhido[g]=+b.dataset.v;todos.forEach(x=>x.setAttribute('aria-pressed',x===b))})
 // O cliente sempre pede wss://mundo:7172; tudo passa pela mesma porta desta pagina
 window.WebSocket=function(u,p){return new Nativo((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogo',p)};window.WebSocket.prototype=Nativo.prototype
 // O aparelho guarda so a chave da conta; os personagens moram no mundo do host
@@ -124,7 +125,7 @@ $k('ir').onclick=async()=>{
       const nova=!eu
       if(nova)eu={login:'web-'+hex(8),senha:hex(12)}
       try{
-        const r=await pedir({novo:{nome:$k('nome').value,vocacao:voc}})
+        const r=await pedir({novo:{nome:$k('nome').value,vocacao:escolhido.voc,sexo:escolhido.sexo}})
         if(nova)eu.login+='@local'
         eu.nome=r.nome;guardar();criando=false
       }catch(e){if(nova)eu=null;throw e}
