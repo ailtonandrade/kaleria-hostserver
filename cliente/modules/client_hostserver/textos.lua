@@ -87,6 +87,8 @@ INGLES = {
     ['Entrando...'] = 'Entering...',
     ['Criando personagem...'] = 'Creating character...',
     ['Abrindo para amigos...'] = 'Opening to friends...',
+    ['Preparando o jogo...'] = 'Getting the game ready...',
+    ['Não consegui baixar o mapa e os gráficos.\n\nVeja sua internet e o espaço no disco e tente de novo.'] = 'Couldn\'t download the map and graphics.\n\nCheck your internet and disk space, then try again.',
     ['Baixando a atualização...'] = 'Downloading the update...',
     ['Senha errada.'] = 'Wrong password.',
     ['Este mundo tem senha.'] = 'This world has a password.',
@@ -95,6 +97,7 @@ INGLES = {
 
 PADROES = {
     { '^Esse mundo está cheio%. O limite é de (%d+) jogadores%.$', 'This world is full. The limit is %1 players.' },
+    { '^Baixando o mapa e os gráficos: (%d+)%%%.\\nSó na primeira vez%.$', 'Downloading the map and graphics: %1%%.\nOnly the first time.' },
     { '^Baixando a atualização: (%d+)%%$', 'Downloading the update: %1%%' },
     { '^O celular não vai funcionar agora: (.*)$', 'Phones won\'t work right now: %1' },
     { '^Erro inesperado: (.*)$', 'Unexpected error: %1' },

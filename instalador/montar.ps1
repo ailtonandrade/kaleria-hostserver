@@ -1,6 +1,6 @@
 # Compila o programa e gera em "saida" o instalador completo (so para amigos) e o pacote de atualizacao (para o GitHub).
 # -SoAtualizacao pula o completo, que demora alguns minutos.
-param([switch]$SoAtualizacao)
+param([switch]$SoAtualizacao, [switch]$Completo)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 New-Item -ItemType Directory -Force saida | Out-Null
@@ -18,7 +18,8 @@ $letra = [char[]](90..71) | Where-Object { -not (Test-Path "${_}:\") } | Select-
 subst "${letra}:" "$PWD"
 try {
     & $iscc /Q "/DVersao=$versao" /DLeve "${letra}:\instalador\instalador.iss"; $erro = $LASTEXITCODE
-    if (-not $erro -and -not $SoAtualizacao) { & $iscc /Q "/DVersao=$versao" "${letra}:\instalador\instalador.iss"; $erro = $LASTEXITCODE }
+    if (-not $erro -and -not $SoAtualizacao) { & $iscc /Q "/DVersao=$versao" /DSite "${letra}:\instalador\instalador.iss"; $erro = $LASTEXITCODE }
+    if (-not $erro -and $Completo) { & $iscc /Q "/DVersao=$versao" "${letra}:\instalador\instalador.iss"; $erro = $LASTEXITCODE }
 } finally { subst "${letra}:" /D }
 if ($erro) { throw 'O instalador nao foi gerado.' }
 Get-ChildItem saida\*.exe | Select-Object Name, Length

@@ -118,7 +118,8 @@ class Agente:
                 "versaoNova": self.nova["versao"] if self.nova else "", "sair": bool(self.instalador),
                 "controle": {"tipo": self.pad.tipo, "botoes": sorted(self.pad.botoes), "mapa": self.pad.mapa}}
 
-    def tarefa(self, inicio, f):
+    def tarefa(self, inicio, f, precisa=True):
+        """precisa: antes, busca o mapa e os graficos que faltarem. Se falhar, o proximo clique tenta de novo."""
         with self.trava:
             if self.ocupado:
                 return
@@ -126,6 +127,11 @@ class Agente:
 
         def rodar():
             try:
+                if precisa and n.faltam_arquivos():
+                    n.baixar_arquivos(self.avisar, lambda: self.fechou)
+                    if self.fechou:
+                        return
+                    self.avisar(inicio)
                 f()
             except n.PrecisaSenha as e:
                 self.pede = {"id": self.tentando, "aviso": str(e)}
@@ -344,7 +350,7 @@ class Agente:
             if self.nova:
                 self.instalador = n.baixar_atualizacao(
                     self.nova, lambda p: self.avisar(f"Baixando a atualização: {p}%"), lambda: self.fechou)
-        self.tarefa("Baixando a atualização...", f)
+        self.tarefa("Baixando a atualização...", f, precisa=False)
 
     def controle(self, d):
         """A tela de trocar botoes chama isto sem parar enquanto esta aberta."""
@@ -358,7 +364,7 @@ class Agente:
                 self.celular.desligar()
                 self.mundo.fechar()
                 self.mundo = None
-        self.tarefa("Salvando o mundo...", f)
+        self.tarefa("Salvando o mundo...", f, precisa=False)
 
     def servir(self):
         agente = self
@@ -402,6 +408,8 @@ def main():
     shutil.rmtree(os.path.join(n.RAIZ, "atualizacao"), ignore_errors=True)  # sobra da atualizacao anterior
     a = Agente()
     a.ver_versao()
+    if n.faltam_arquivos():
+        a.tarefa("Preparando o jogo...", lambda: None)
     jogo = n.abrir_jogo(a.servir(), a.token)
     a.pad.ligar(jogo.pid)
     jogo.wait()

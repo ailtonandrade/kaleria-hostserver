@@ -37,10 +37,11 @@ O repositório tem só o código deste projeto. O resto vem dos projetos origina
 
 ## Lançar uma versão
 
-1. Mude `VERSAO` em `nucleo.py` e rode `instalador/montar.ps1`. Saem dois arquivos em `saida/`:
-   - `Kaleria-HostServer-Atualizacao-X.Y.Z.exe`: só os arquivos deste projeto. É este que vai para as Releases.
-   - `Kaleria HostServer Setup X.Y.Z.exe`: completo, com gráficos e mapa. Não publique.
-2. Crie a Release com a tag `vX.Y.Z` e anexe o pacote de atualização.
+1. Mude `VERSAO` em `nucleo.py` e rode `instalador/montar.ps1`. Saem em `saida/`:
+   - `Kaleria-HostServer-Atualizacao-X.Y.Z.exe`: só os arquivos deste projeto.
+   - `Kaleria-HostServer-Setup.exe`: para quem ainda não tem o jogo. Baixa o mapa e os gráficos na primeira vez, dos projetos que os publicam.
+   - `Kaleria HostServer Setup X.Y.Z.exe`: só com `-Completo`. Leva tudo dentro; não publique.
+2. Crie a Release com a tag `vX.Y.Z` e anexe os dois primeiros.
 
 Ao abrir, o jogo consulta a última Release. Se a versão for maior, mostra o botão de atualizar e, com um clique, baixa o pacote, confere o SHA-256 informado pelo GitHub e instala. Se a versão mexer no Canary, no OTClient ou no mapa, o pacote não basta: cada pessoa precisa do instalador completo.
 

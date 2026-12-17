@@ -124,6 +124,19 @@ g_modules.discoverModules()
 g_modules.autoLoadModules(99)
 g_modules.ensureModuleLoaded('corelib')
 g_modules.ensureModuleLoaded('gamelib')
+
+-- Setup do site: na primeira vez o jogo abre com os graficos ainda baixando (nucleo.py).
+-- Sem isto, o cliente tentaria carrega-los ja na abertura e mostraria um erro. Entrar no mundo carrega depois.
+do
+    local graficos = '/data/things/1340/catalog-content.json'
+    if not g_resources.fileExists(graficos) then
+        local mudar = g_game.setClientVersion
+        g_game.setClientVersion = function(versao)
+            if g_resources.fileExists(graficos) then return mudar(versao) end
+        end
+    end
+end
+
 g_modules.ensureModuleLoaded('modulelib')
 -- A posicao guardada e a da area do jogo, sem a barra de titulo: perto do topo a barra some e nao da para arrastar.
 -- Esquece o que nao cabe na tela, e a janela abre no centro

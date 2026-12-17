@@ -3,6 +3,7 @@ import base64
 import ctypes
 import hashlib
 import hmac
+import http.client
 import ipaddress
 import json
 import os
@@ -12,17 +13,19 @@ import select
 import shutil
 import socket
 import string
+import struct
 import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SEM_JANELA = 0x08000000
-VERSAO = "0.5.6"  # montar.ps1 le daqui
+VERSAO = "0.5.7"  # montar.ps1 le daqui
 REPOSITORIO = "ailtonandrade/kaleria-hostserver"
 NOVIDADES = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 BAIXAR_DE = f"https://github.com/{REPOSITORIO}/releases/download/"
@@ -1073,6 +1076,160 @@ def instalar_atualizacao(arquivo):
     """O instalador espera este programa fechar, troca os arquivos e abre o jogo de novo."""
     subprocess.Popen([arquivo, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ABRIR=1"], cwd=os.path.dirname(arquivo),
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# ---------------------------------------------------------------- mapa e graficos
+# O setup do site nao leva estes arquivos: na primeira vez, o programa busca nos projetos que os publicam.
+
+MAPA = ("https://github.com/opentibiabr/canary/releases/download/v3.2.0/otservbr.otbm", 183164521,
+        "cdf78914b51f568c2011f29aa0755be0229fdc97c75ce01822f6b4011608ee30")
+# O zip tem o cliente inteiro, mas a pasta assets vem primeiro: a conexao para quando ela acaba
+GRAFICOS = ("https://codeload.github.com/dudantas/tibia-client/zip/refs/tags/13.40.93b0a1", 107300000,
+            "e3a85534277e303c8c9b3fe881912424b12f4a949d7bb2c03cdec1fc68e085c6",
+            "01a391698162480e355f277bc0db100fbef5748c46be3c0db51fe4d8fc964b6c")
+
+
+def _onde_mapa(raiz):
+    return os.path.join(raiz, "servidor", "data-otservbr-global", "world", "otservbr.otbm")
+
+
+def _onde_graficos(raiz):
+    return os.path.join(raiz, "cliente", "data", "things", "1340")
+
+
+def faltam_arquivos():
+    try:
+        return os.path.getsize(_onde_mapa(RAIZ)) != MAPA[1] or not os.path.exists(os.path.join(_onde_graficos(RAIZ), "catalog-content.json"))
+    except OSError:
+        return True
+
+
+class _Parou(Exception):
+    """A pessoa fechou o jogo no meio."""
+
+
+def _baixar_mapa(destino, conta):
+    """Continua de onde parou, se a internet caiu."""
+    url, tamanho, certo = MAPA
+    parte, soma, lido = destino + ".parte", hashlib.sha256(), 0
+    if os.path.exists(parte):
+        with open(parte, "rb") as f:
+            while bloco := f.read(1 << 20):
+                soma.update(bloco)
+                lido += len(bloco)
+        conta(lido)
+    if lido < tamanho:
+        req = urllib.request.Request(url, headers={"User-Agent": "KaleriaHostServer", **({"Range": f"bytes={lido}-"} if lido else {})})
+        with urllib.request.urlopen(req, timeout=30) as f:
+            if lido and f.status != 206:
+                conta(-lido)
+                soma, lido = hashlib.sha256(), 0
+            with open(parte, "ab" if lido else "wb") as s:
+                while bloco := f.read(1 << 18):
+                    s.write(bloco)
+                    soma.update(bloco)
+                    lido += len(bloco)
+                    conta(len(bloco))
+    if lido >= tamanho and soma.hexdigest() != certo:
+        os.remove(parte)
+        raise OSError("mapa diferente do esperado")
+    if lido < tamanho:
+        raise OSError("conexao interrompida")
+    os.replace(parte, destino)
+
+
+def _baixar_graficos(destino, conta):
+    """Le o zip enquanto ele chega, sem guardar, e fica so com a pasta assets."""
+    url, _, certo, _ = GRAFICOS
+    novo, somas, buf = destino + ".novo", {}, b""
+    shutil.rmtree(novo, ignore_errors=True)
+    os.makedirs(novo)
+    req = urllib.request.Request(url, headers={"User-Agent": "KaleriaHostServer"})
+    with urllib.request.urlopen(req, timeout=60) as f:
+        def mais():
+            nonlocal buf
+            b = f.read1(1 << 18)
+            if not b:
+                raise OSError("conexao interrompida")
+            conta(len(b))
+            buf += b
+
+        def tirar(n):
+            nonlocal buf
+            while len(buf) < n:
+                mais()
+            r, buf = buf[:n], buf[n:]
+            return r
+        while True:
+            cab = tirar(30)
+            if cab[:4] != b"PK\x03\x04":
+                break
+            modo, jeito = struct.unpack("<HH", cab[6:10])
+            comprimido, (nome, extra) = struct.unpack("<I", cab[18:22])[0], struct.unpack("<HH", cab[26:30])
+            nome = tirar(nome).decode().partition("/")[2]
+            tirar(extra)
+            if somas and not nome.startswith("assets/"):
+                break
+            if jeito == 8:
+                z, dados = zlib.decompressobj(-15), []
+                while not z.eof:
+                    if not buf:
+                        mais()
+                    dados.append(z.decompress(buf))
+                    buf = z.unused_data
+                dados = b"".join(dados)
+            else:
+                dados = tirar(comprimido)
+            if modo & 8:  # tamanho anotado depois dos dados
+                while len(buf) < 4:
+                    mais()
+                tirar(16 if buf[:4] == b"PK\x07\x08" else 12)
+            if m := re.fullmatch(r"assets/([\w.-]+)", nome):
+                somas[m[1]] = hashlib.sha256(dados).hexdigest()
+                with open(os.path.join(novo, m[1]), "wb") as s:
+                    s.write(dados)
+    if hashlib.sha256("".join(f"{n} {somas[n]}\n" for n in sorted(somas)).encode()).hexdigest() != certo:
+        raise OSError("graficos diferentes do esperado")
+    with open(os.path.join(novo, "assets.json.sha256"), "w") as s:  # o cliente usa para dizer qual versao tem
+        s.write(GRAFICOS[3])
+    shutil.rmtree(destino, ignore_errors=True)
+    os.rename(novo, destino)
+
+
+def baixar_arquivos(avisar, desistiu=lambda: False):
+    raiz, trava = raiz_curta(), threading.Lock()
+    mapa, graficos = _onde_mapa(raiz), _onde_graficos(raiz)
+    fazer = [(_baixar_mapa, mapa, MAPA[1])] if not (os.path.exists(mapa) and os.path.getsize(mapa) == MAPA[1]) else []
+    if not os.path.exists(os.path.join(graficos, "catalog-content.json")):
+        fazer.append((_baixar_graficos, graficos, GRAFICOS[1]))
+    feito, falhas = [0] * len(fazer), []
+
+    def um(i, f, destino):
+        def conta(n):
+            if desistiu():
+                raise _Parou
+            with trava:
+                feito[i] += n
+                p = sum(feito) * 100 // sum(t for _, _, t in fazer)
+                avisar(f"Baixando o mapa e os gráficos: {max(0, min(99, p))}%.\nSó na primeira vez.")
+        for vez in range(4):
+            feito[i] = 0
+            try:
+                return f(destino, conta)
+            except _Parou:
+                return falhas.append("")
+            except (OSError, http.client.HTTPException, zlib.error, struct.error, ValueError) as e:
+                erro = e
+                if vez < 3:
+                    time.sleep(2 + vez * 3)
+        falhas.append(str(erro))
+    ts = [threading.Thread(target=um, args=(i, f, d)) for i, (f, d, _) in enumerate(fazer)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    if any(falhas):
+        raise Erro("Não consegui baixar o mapa e os gráficos.\n\nVeja sua internet e o espaço no disco e tente de novo.")
 
 
 def abrir_jogo(porta, token):

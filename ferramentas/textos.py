@@ -93,12 +93,15 @@ MENSAGENS = {
     "Só o dono entra como GM, com o mundo aberto.": "Only the owner can enter as GM, with the world open.",
     "Não achei a cópia desse personagem.": "Couldn't find this character's copy.", "Entrando...": "Entering...",
     "Criando personagem...": "Creating character...", "Abrindo para amigos...": "Opening to friends...",
+    "Preparando o jogo...": "Getting the game ready...",
+    "Não consegui baixar o mapa e os gráficos.\n\nVeja sua internet e o espaço no disco e tente de novo.": "Couldn't download the map and graphics.\n\nCheck your internet and disk space, then try again.",
     "Baixando a atualização...": "Downloading the update...", "Senha errada.": "Wrong password.", "Este mundo tem senha.": "This world has a password.",
     "Erro interno no mundo do host.": "Internal error in the host's world.",
 }
 # Mensagens com um pedaco que muda: padrao de Lua -> traducao
 PADROES = {
     r"^Esse mundo está cheio%. O limite é de (%d+) jogadores%.$": "This world is full. The limit is %1 players.",
+    r"^Baixando o mapa e os gráficos: (%d+)%%%.\nSó na primeira vez%.$": "Downloading the map and graphics: %1%%.\nOnly the first time.",
     r"^Baixando a atualização: (%d+)%%$": "Downloading the update: %1%%",
     r"^O celular não vai funcionar agora: (.*)$": "Phones won't work right now: %1",
     r"^Erro inesperado: (.*)$": "Unexpected error: %1",

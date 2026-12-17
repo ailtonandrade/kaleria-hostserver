@@ -4,7 +4,8 @@
   #error Use instalador\montar.ps1
 #endif
 ; Com /DLeve sai o pacote de atualizacao: so os arquivos deste projeto, sem cliente, servidor, graficos e mapa.
-; E esse que pode ir para as Releases do GitHub.
+; Com /DSite sai o setup publico: tudo, menos o mapa e os graficos, que o programa baixa na primeira vez.
+; Esses dois vao para as Releases do GitHub; o completo, nao.
 
 [Setup]
 AppId={{AA61E3EB-EC02-4699-A551-59A94BAB943A}
@@ -24,6 +25,9 @@ SourceDir=..
 OutputDir=saida
 #ifdef Leve
 OutputBaseFilename=Kaleria-HostServer-Atualizacao-{#Versao}
+#elif defined(Site)
+; Sem a versao no nome: o site aponta sempre para o da ultima Release
+OutputBaseFilename=Kaleria-HostServer-Setup
 #else
 OutputBaseFilename=Kaleria HostServer Setup {#Versao}
 #endif
@@ -73,6 +77,13 @@ Source: "controle.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "navegador\*"; DestDir: "{app}\navegador"; Excludes: "__pycache__"; Flags: ignoreversion recursesubdirs
 Source: "LEIA-ME.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "HOW-TO-PLAY.txt"; DestDir: "{app}"; Flags: ignoreversion
+#ifdef Site
+  #define SemGraficos ",\data\things\1340"
+  #define SemMapa ",\data-otservbr-global\world\otservbr.otbm"
+#else
+  #define SemGraficos ""
+  #define SemMapa ""
+#endif
 #ifdef Leve
 Source: "cliente\init.lua"; DestDir: "{app}\cliente"; Flags: ignoreversion
 Source: "cliente\modules\client_hostserver\*"; DestDir: "{app}\cliente\modules\client_hostserver"; Flags: ignoreversion
@@ -85,8 +96,8 @@ Source: "cliente\data\styles\30-miniwindow.otui"; DestDir: "{app}\cliente\data\s
 Source: "cliente\data\images\hostserver\*"; DestDir: "{app}\cliente\data\images\hostserver"; Flags: ignoreversion recursesubdirs
 Source: "cliente\data\images\clienticon.png"; DestDir: "{app}\cliente\data\images"; Flags: ignoreversion
 #else
-Source: "cliente\*"; DestDir: "{app}\cliente"; Excludes: "*.log,\data\sounds\1340,\modules\client\sounds,\data\celular"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "servidor\*"; DestDir: "{app}\servidor"; Excludes: "*.log,\config.lua"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "cliente\*"; DestDir: "{app}\cliente"; Excludes: "*.log,\data\sounds\1340,\modules\client\sounds,\data\celular{#SemGraficos}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "servidor\*"; DestDir: "{app}\servidor"; Excludes: "*.log,\config.lua{#SemMapa}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; As taxas que a pessoa mudou continuam valendo depois de atualizar
 Source: "instalador\config.lua"; DestDir: "{app}\servidor"; Flags: onlyifdoesntexist
 Source: "runtime\*"; DestDir: "{app}\runtime"; Excludes: "__pycache__"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -108,6 +119,9 @@ Filename: "{app}\Kaleria HostServer.exe"; Parameters: "--desinstalar"; Flags: wa
 
 [UninstallDelete]
 Type: files; Name: "{app}\servidor\data\scripts\creaturescripts\player\kaleria_inicio.lua"
+; Baixados pelo programa: o desinstalador nao sabe deles
+Type: filesandordirs; Name: "{app}\cliente\data\things"
+Type: files; Name: "{app}\servidor\data-otservbr-global\world\otservbr.otbm*"
 Type: filesandordirs; Name: "{app}\__pycache__"
 Type: filesandordirs; Name: "{app}\navegador\__pycache__"
 Type: filesandordirs; Name: "{app}\celular"
