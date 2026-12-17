@@ -24,6 +24,11 @@ class H(BaseHTTPRequestHandler):
             if not b: return self.send_error(404)
             self.responder("image/png", len(b), "public, max-age=604800")
             return self.wfile.write(b)
+        if m := re.fullmatch(r"/mapa/(\d{1,4})-(\d{1,4})-(\d{1,2})\.png", self.path):
+            b = self.server.itens.mapa(*map(int, m.groups()))
+            if not b: return self.send_error(404)
+            self.responder("image/png", len(b), "public, max-age=604800")
+            return self.wfile.write(b)
         nome = "index.html" if self.path.split("?")[0] == "/" else self.path.split("?")[0][1:]
         if nome not in ("index.html", "hud.css", "hud.js", "fundo.png", "logo.png", "icone.png", "otclient.js", "otclient.wasm", "otclient.data"): return self.send_error(404)
         arq = os.path.join(self.server.site, nome)

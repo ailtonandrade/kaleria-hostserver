@@ -51,6 +51,187 @@ local function monstros()
     return lista
 end
 
+-- ------------------------------------------------------------ corpos
+local mexidos = {}
+local filtroLoot = { so = false, ids = {} }
+local escondido
+-- O corpo novo vem antes do que ja esta sumindo, mesmo que esteja embaixo
+local function corposEm(tile)
+    local n, novo, velho = 0, nil, nil
+    for _, c in ipairs(tile and g_game.getFeature(GameThingQuickLoot) and tile:getThings() or {}) do
+        local fase = c:isItem() and CORPOS[c:getId()]
+        if fase then
+            n = n + 1
+            if fase == 1 then novo = novo or c else velho = velho or c end
+        end
+    end
+    return novo or velho, n, novo ~= nil
+end
+local function chave(pos) return pos.x .. ',' .. pos.y .. ',' .. pos.z end
+local function marcarCorpo(pos)
+    local _, n, novo = corposEm(g_map.getTile(pos))
+    mexidos[chave(pos)] = { pos = pos, n = n, novo = novo }
+end
+-- Caiu outro bicho no mesmo lugar: volta a valer como corpo novo
+local function conferirCorpos()
+    for k, m in pairs(mexidos) do
+        local tile = g_map.getTile(m.pos)
+        if tile then
+            local _, n, novo = corposEm(tile)
+            if n == 0 or n > m.n or novo and not m.novo then mexidos[k] = nil else m.n, m.novo = n, novo end
+        end
+    end
+end
+
+-- ------------------------------------------------------------ minimapa
+-- A superficie ja vem pronta em imagens. As cavernas aparecem conforme o jogador passa, com as cores do proprio jogo
+local miniLigado, ondeAntes, vistoAntes
+local coresMapa = {}
+local function corDe(tile)
+    local cor = 0
+    for _, c in ipairs(tile:getThings()) do
+        if c:isItem() then
+            local id = c:getId()
+            if not coresMapa[id] then coresMapa[id] = g_things.getThingType(id, ThingCategoryItem):getMinimapColor() or 0 end
+            if coresMapa[id] > 0 and coresMapa[id] < 216 then cor = coresMapa[id] end
+        end
+    end
+    return cor
+end
+
+local function mostrarOnde()
+    local p = miniLigado and eu()
+    local pos = p and p:getPosition()
+    if not pos or pos.x == 65535 then return end
+    local t = pos.x .. ',' .. pos.y .. ',' .. pos.z
+    if t == ondeAntes then return end
+    ondeAntes = t
+    mandar('onde', { pos.x, pos.y, pos.z })
+end
+
+local function desenharMini(lista)
+    local pos = eu():getPosition()
+    local pontos = {}
+    for i, m in ipairs(lista) do
+        local c = m.c:getPosition()
+        pontos[i] = { c.x, c.y, m.c:isNpc() and 'n' or m.c:isPlayer() and 'p' or 'm' }
+    end
+    seMudou('pontos', pontos)
+    if pos.z < 8 or vistoAntes == ondeAntes then return end
+    vistoAntes = ondeAntes
+    local t = {}
+    for y = pos.y - 6, pos.y + 7 do
+        for x = pos.x - 8, pos.x + 9 do
+            local q = g_map.getTile({ x = x, y = y, z = pos.z })
+            t[#t + 1] = string.format('%02x', q and corDe(q) or 0)
+        end
+    end
+    mandar('visto', { pos.x - 8, pos.y - 6, pos.z, 18, table.concat(t) })
+end
+
+-- ------------------------------------------------------------ automacao
+-- Faz o mesmo que a pessoa faria nos botoes, respeitando o tempo de espera que o servidor informa.
+-- livre[x] = quando x pode ser usado de novo. x: m<magia>, g<grupo>, item (pocoes e runas dividem a mesma espera) ou a linha da tela
+local auto, livre, ultimoUso, ignorar = nil, {}, {}, {}
+local vigia = { id = 0, hp = 0, desde = 0 }
+
+local function pode(...)
+    local agora = g_clock.millis()
+    for _, k in ipairs({ ... }) do if (livre[k] or 0) > agora then return false end end
+    return true
+end
+
+local function anotarUso(k, ms, linha)
+    local agora = g_clock.millis()
+    ultimoUso[k] = agora
+    livre[k] = agora + math.max(ms, (linha.esp or 0) * 1000)
+    mandar('usou', { k = k, ms = livre[k] - agora })
+end
+
+local function falarMagia(k, linha)
+    local m = linha.m
+    if not m or eu():getMana() < m.mp or not pode(k, 'fala', 'm' .. m.id) then return end
+    for _, g in pairs(m.g) do if not pode('g' .. g) then return end end
+    g_game.talk(latin(m.f))
+    livre.fala = g_clock.millis() + 250
+    -- Se o servidor recusar, nao chega espera nenhuma: tenta de novo so daqui a um segundo
+    anotarUso(k, 1000, linha)
+    return true
+end
+
+local function usarItemAuto(k, linha, em)
+    if not linha.id or not pode(k, 'item') or eu():getInventoryCount(linha.id, 0) < 1 then return end
+    g_game.useInventoryItemWith(linha.id, em)
+    livre.item = g_clock.millis() + 1050
+    anotarUso(k, 1050, linha)
+    return true
+end
+
+local function inimigo(c) return c:isMonster() and (c:getMasterId() or 0) == 0 end
+
+local function escolherAlvo(lista)
+    local pos, agora, melhor = eu():getPosition(), g_clock.millis(), nil
+    for _, m in ipairs(lista) do
+        if m.d <= auto.atk.alcance and inimigo(m.c) and (ignorar[m.c:getId()] or 0) < agora and g_map.isSightClear(pos, m.c:getPosition()) then
+            if not melhor or auto.atk.quem == 'fraco' and m.c:getHealthPercent() < melhor:getHealthPercent() then melhor = m.c end
+        end
+    end
+    if melhor then g_game.attack(melhor) end
+end
+
+local function automatico(lista)
+    local p, agora = eu(), g_clock.millis()
+    if not auto or not auto.on or p:getHealth() <= 0 then return end
+    local hp, mp = p:getHealth() / math.max(1, p:getMaxHealth()) * 100, p:getMana() / math.max(1, p:getMaxMana()) * 100
+    -- Primeiro continuar vivo: vida antes de mana
+    if auto.cura.on and hp <= auto.cura.p then falarMagia('cura', auto.cura) end
+    for _, de in ipairs({ 'hp', 'mp' }) do
+        for _, k in ipairs({ 'pot1', 'pot2', 'mana' }) do
+            local l = auto[k]
+            if l.on and l.de == de and (de == 'hp' and hp or mp) <= l.p then usarItemAuto(k, l, p) end
+        end
+    end
+    -- Em area protegida nao se ataca
+    local emPz = math.floor(p:getStates() / PlayerStates.Pz) % 2 == 1
+    local alvo = not emPz and g_game.getAttackingCreature() or nil
+    if auto.atk.on and not emPz then
+        if not alvo then
+            escolherAlvo(lista)
+        elseif inimigo(alvo) then
+            -- Bate ha um tempo e a vida nao muda: nao alcanca, troca por outro
+            local id, vida = alvo:getId(), alvo:getHealthPercent()
+            if vigia.id ~= id or vigia.hp ~= vida then vigia = { id = id, hp = vida, desde = agora } end
+            if agora - vigia.desde > 9000 then
+                ignorar[id] = agora + 8000
+                vigia.desde = agora
+                g_game.cancelAttack()
+            end
+        end
+    end
+    local atacando = alvo and alvo:isMonster() and alvo:getPosition() and alvo or nil
+    local function quantos(centro, raio)
+        local n = 0
+        for _, m in ipairs(lista) do if inimigo(m.c) and distancia(centro, m.c:getPosition()) <= raio then n = n + 1 end end
+        return n
+    end
+    -- Quem esta ha mais tempo sem usar vai primeiro, para uma linha nao travar a outra
+    local ordem = { 'mag1', 'mag2', 'runa1', 'runa2' }
+    table.sort(ordem, function(a, b) return (ultimoUso[a] or 0) < (ultimoUso[b] or 0) end)
+    for _, k in ipairs(ordem) do
+        local l = auto[k]
+        if l.on and l.m then
+            if not table.contains(l.m.g, 1) then
+                falarMagia(k, l)
+            elseif atacando and distancia(p:getPosition(), atacando:getPosition()) <= l.d and quantos(p:getPosition(), l.d) >= l.n then
+                falarMagia(k, l)
+            end
+        elseif l.on and l.id and atacando and pode('g1') and distancia(p:getPosition(), atacando:getPosition()) <= 7
+            and quantos(atacando:getPosition(), 3) >= l.n and g_map.isSightClear(p:getPosition(), atacando:getPosition()) then
+            if usarItemAuto(k, l, atacando) then livre.g1 = math.max(livre.g1 or 0, agora + 2000) end
+        end
+    end
+end
+
 local magias, nivelMagias, entrouAgora
 local function atualizar()
     local p = eu()
@@ -72,14 +253,26 @@ local function atualizar()
     for id, c in pairs(g_game.getContainers()) do
         local itens = {}
         for _, i in ipairs(c:getItems()) do itens[#itens + 1] = verItem(i) end
-        malas[#malas + 1] = { id = id, nome = utf8(c:getName()), cap = c:getCapacity(), pai = c:hasParent(), icone = c:getContainerItem():getId(), itens = itens,
-            pagina = c:hasPages() and { c:getFirstIndex(), c:getSize() } or false }
+        -- Corpo aberto so para pegar o loot nao aparece na tela
+        if not (escondido and not escondido.antes[id] and CORPOS[c:getContainerItem():getId()]) then
+            malas[#malas + 1] = { id = id, nome = utf8(c:getName()), cap = c:getCapacity(), pai = c:hasParent(), icone = c:getContainerItem():getId(), itens = itens,
+                pagina = c:hasPages() and { c:getFirstIndex(), c:getSize() } or false }
+        end
     end
     table.sort(malas, function(a, b) return a.id < b.id end)
     seMudou('malas', malas)
 
     local alvo, lista = g_game.getAttackingCreature(), {}
-    for i, m in ipairs(monstros()) do
+    conferirCorpos()
+    local perto = monstros()
+    if miniLigado then desenharMini(perto) end
+    automatico(perto)
+    if auto then
+        local n = {}
+        for _, k in ipairs({ 'mana', 'pot1', 'pot2', 'runa1', 'runa2' }) do n[k] = auto[k].id and p:getInventoryCount(auto[k].id, 0) or 0 end
+        seMudou('restam', n)
+    end
+    for i, m in ipairs(perto) do
         if i > 20 then break end
         local c = m.c
         lista[i] = { id = c:getId(), nome = utf8(c:getName()), hp = c:getHealthPercent(), t = c:isNpc() and 'n' or c:isPlayer() and 'p' or 'm' }
@@ -148,7 +341,7 @@ function magias()
             if m.type == 'Instant' and not m.parameter and table.contains(m.vocations, voc) and m.level <= p:getLevel() then
                 local grupos = {}
                 for g in pairs(m.group) do grupos[#grupos + 1] = g end
-                lista[#lista + 1] = { n = utf8(m.name), f = utf8(m.words), i = m.clientId, id = m.id, lv = m.level, mp = m.mana, g = grupos }
+                lista[#lista + 1] = { n = utf8(m.name), f = utf8(m.words), i = m.clientId, id = m.id, lv = m.level, mp = m.mana, g = grupos, r = m.range }
             end
         end
     end
@@ -199,9 +392,7 @@ local function coisaUtil(tile)
 end
 
 local function usar(u)
-    if u:isLyingCorpse() and not u:isPickupable() and not u:getParentContainer() and g_game.getFeature(GameThingQuickLoot) then
-        g_game.sendQuickLoot(1, u)
-    elseif u:isContainer() then
+    if u:isContainer() then
         abrir(u)
     else
         g_game.use(u)
@@ -213,6 +404,67 @@ local function comecarUso(fazer)
     mandar('mira', true)
 end
 
+-- Corpo no chao: dois toques rapidos pegam o loot. No corpo em que ja mexeu, dois toques abrem, para ver o que sobrou
+local corpo
+-- O servidor so pega tudo de uma vez do corpo fresco. Do que ja esta sumindo, abrimos sem mostrar e pegamos item por item
+local function colher(fila)
+    local u = table.remove(fila, 1)
+    if not u or not g_game.isOnline() then return end
+    local antes, espera = {}, 0
+    for id in pairs(g_game.getContainers()) do antes[id] = true end
+    escondido = { antes = antes }
+    g_game.open(u)
+    local function passo()
+        if not g_game.isOnline() then escondido = nil return end
+        espera = espera + 1
+        local c = escondido.id and g_game.getContainer(escondido.id)
+        if not c and not escondido.id then
+            for id, novo in pairs(g_game.getContainers()) do
+                if not antes[id] and novo:getContainerItem() and CORPOS[novo:getContainerItem():getId()] then c, escondido.id = novo, id end
+            end
+            -- Longe, o personagem precisa andar ate la primeiro
+            if not c then
+                if espera < 16 then return scheduleEvent(passo, 250) end
+                escondido = nil
+                return
+            end
+        end
+        local itens = c and c:getItems() or {}
+        for n = #itens, 1, -1 do
+            local i = itens[n]
+            local naLista = filtroLoot.ids[i:getId()] or false
+            if naLista == filtroLoot.so and not (escondido.pedidos or {})[n .. ':' .. i:getId()] then
+                escondido.pedidos = escondido.pedidos or {}
+                escondido.pedidos[n .. ':' .. i:getId()] = true
+                g_game.sendQuickLoot(0, i)
+                return scheduleEvent(passo, 250)
+            end
+        end
+        if c then g_game.close(c) end
+        -- Espera o servidor fechar, para ele nao piscar na tela
+        scheduleEvent(function() escondido = nil colher(fila) end, 300)
+    end
+    scheduleEvent(passo, 250)
+end
+
+local function pegarLoot(u)
+    local pos = u:getPosition()
+    if CORPOS[u:getId()] == 1 then
+        g_game.sendQuickLoot(1, u)
+    elseif not escondido then
+        local fila = {}
+        for _, i in ipairs(g_map.getTile(pos):getThings()) do if i:isItem() and CORPOS[i:getId()] and #fila < 4 then fila[#fila + 1] = i end end
+        colher(fila)
+    end
+    marcarCorpo(pos)
+    mandar('pegou', true)
+end
+local function abrirCorpo(u)
+    local pos = u:getPosition()
+    abrir(u)
+    marcarCorpo(pos)
+end
+
 local function tocar(x, y)
     local pos, tile, c = noToque(x, y)
     if usarCom then
@@ -220,6 +472,15 @@ local function tocar(x, y)
         usarCom = nil
         mandar('mira', false)
         return fazer(c or tile and tile:getTopCreature(), tile)
+    end
+    local antes = corpo
+    corpo = nil
+    if antes then
+        removeEvent(antes.evento)
+        if pos and pos.z == antes.pos.z and distancia(pos, antes.pos) <= 1 then 
+            local u = corposEm(g_map.getTile(antes.pos))
+            if u then return (mexidos[chave(antes.pos)] and abrirCorpo or pegarLoot)(u) end
+        end
     end
     if c then
         if c:isNpc() then
@@ -230,6 +491,11 @@ local function tocar(x, y)
         end
     end
     local u = coisaUtil(tile)
+    if corposEm(tile) then
+        corpo = { pos = pos }
+        corpo.evento = scheduleEvent(function() corpo = nil if g_game.isOnline() then eu():autoWalk(pos) end end, 330)
+        return
+    end
     if u then return usar(u) end
     if pos then eu():autoWalk(pos) end
 end
@@ -265,8 +531,9 @@ local function segurar(x, y)
         local u, v, m = tile:getTopUseThing(), tile:getTopLookThing(), tile:getTopMoveThing()
         if u and u:isItem() then
             if u:isContainer() or u:isLyingCorpse() then
-                por('Abrir', function() abrir(u) end)
-                if g_game.getFeature(GameThingQuickLoot) then por('Pegar o loot', function() g_game.sendQuickLoot(1, u) end) end
+                local morto = corposEm(tile)
+                if morto then por('Pegar o loot', function() pegarLoot(morto) end) end
+                por('Abrir', function() if morto then abrirCorpo(morto) else abrir(u) end end)
             elseif u:isMultiUse() then
                 por('Usar em...', function() comecarUso(function(quem, onde) usarEm(u, quem, onde) end) end)
             else
@@ -305,6 +572,43 @@ local function noDepot()
     end
 end
 
+local function nomeItem(i)
+    local t = g_things.getThingType(i:getId(), ThingCategoryItem)
+    local m = t and t:getMarketData()
+    return m and m.name ~= '' and m.name or t and t:getName() ~= '' and t:getName() or 'Item'
+end
+
+-- Mochilas que a pessoa carrega: a equipada e as que estao dentro das abertas
+local function mochilas()
+    local l = {}
+    local costas = eu():getInventoryItem(InventorySlotBack)
+    if costas and costas:isContainer() then l[1] = { ref = 'e' .. InventorySlotBack, id = costas:getId(), nome = utf8(nomeItem(costas)) } end
+    for n, c in pairs(g_game.getContainers()) do
+        local dono = c:getContainerItem()
+        local nome = c:getName():lower()
+        if dono and not CORPOS[dono:getId()] and not nome:find('locker') and not nome:find('depot') and not nome:find('inbox') then
+            for s, i in ipairs(c:getItems()) do
+                if i:isContainer() and i:isPickupable() then l[#l + 1] = { ref = 'c' .. n .. ':' .. (s - 1), id = i:getId(), nome = utf8(nomeItem(i)), em = utf8(c:getName()) } end
+            end
+        end
+    end
+    mandar('mochilas', l)
+end
+
+-- Qual mochila recebe cada tipo de loot. O servidor avisa ao entrar e a cada mudanca
+local loot
+local function mostrarLoot() if loot then mandar('loot', loot) end end
+function aoMudarLoot(principal, tipos)
+    local l = {}
+    for _, t in ipairs(tipos or {}) do
+        local id = (t[2] or 0) > 0 and t[2] or t[3] or 0
+        if id > 0 then l[#l + 1] = { t[1], id } end
+    end
+    loot = { principal = principal and true or false, onde = l }
+    if g_game.isOnline() then mostrarLoot() end
+end
+connect(g_game, { onQuickLootContainers = aoMudarLoot })
+
 local function menuItem(ref)
     local i = acharItem(ref)
     if not i then return end
@@ -324,6 +628,11 @@ local function menuItem(ref)
     end
     if i:getClothSlot() > 0 or i:isAmmo() then
         por(ref:sub(1, 1) == 'e' and 'Tirar' or 'Equipar', function() g_game.equipItem(i) end)
+    end
+    if g_game.getFeature(GameThingQuickLoot) then
+        local nome = utf8(nomeItem(i))
+        if i:isContainer() and i:isPickupable() then por('Guardar loot aqui', function() mandar('lootaqui', { ref = ref, nome = nome }) end) end
+        if i:isPickupable() then por('Loot: pular ou coletar', function() mandar('lootitem', { id = i:getId(), nome = nome }) end) end
     end
     por('Colocar em um atalho', function() mandar('atalhar', verItem(i)) end)
     if ref:sub(1, 1) == 'c' and noDepot() and i:isPickupable() then
@@ -405,7 +714,7 @@ local function dinheiro()
 end
 
 local catalogo
-local function aoAbrirMercado(noDepot)
+local function mandarCatalogo()
     if not catalogo then
         catalogo = {}
         for _, tipo in pairs(g_things.findThingTypeByAttr(ThingAttrMarket, ThingCategoryItem) or {}) do
@@ -418,6 +727,9 @@ local function aoAbrirMercado(noDepot)
         table.sort(catalogo, function(a, b) return a[2]:lower() < b[2]:lower() end)
         mandar('catalogo', catalogo)
     end
+end
+local function aoAbrirMercado(noDepot)
+    mandarCatalogo()
     local l = {}
     for _, v in pairs(noDepot) do l[#l + 1] = { v[1], #v > 2 and v[2] or 0, v[#v] } end
     mandar('mercado', { depot = l, ouro = dinheiro() })
@@ -473,6 +785,47 @@ local COMANDOS = {
         g_game.createMarketOffer(tonumber(acao), tonumber(id), tonumber(tier), tonumber(n), tonumber(preco), tonumber(anonimo))
     end,
     mfecha = function() g_game.leaveMarket() end,
+    mini = function(v) miniLigado, ondeAntes, vistoAntes, ultimo.pontos = v == '1', nil, nil, nil end,
+    vai = function(a)
+        local x, y, z = a:match('(%d+) (%d+) (%d+)')
+        local alvo = { x = tonumber(x), y = tonumber(y), z = tonumber(z) }
+        -- No mapa pequeno o dedo cai facil em cima de uma parede: vale o quadrado livre mais perto
+        local melhor, longe
+        for dx = -3, 3 do
+            for dy = -3, 3 do
+                local q = g_map.getTile({ x = alvo.x + dx, y = alvo.y + dy, z = alvo.z })
+                if q and q:isWalkable() and (not longe or dx * dx + dy * dy < longe) then melhor, longe = q:getPosition(), dx * dx + dy * dy end
+            end
+        end
+        eu():autoWalk(g_map.getTile(alvo) and melhor or alvo)
+    end,
+    catalogo = function() mandarCatalogo() end,
+    mochilas = function() mochilas() mostrarLoot() end,
+    -- 0 = por, 1 = tirar, 3 = usar a principal quando nao houver escolhida
+    loot = function(a)
+        local tipo, ref = a:match('^(%d+) (%S+)$')
+        local i = acharItem(ref)
+        if i and i:isContainer() then g_game.openContainerQuickLoot(0, tonumber(tipo), i:getPosition(), i:getId(), i:getStackPos()) end
+    end,
+    lootsem = function(t) g_game.openContainerQuickLoot(1, tonumber(t), {}, nil, nil, nil) end,
+    lootprincipal = function(v) g_game.openContainerQuickLoot(3, nil, {}, nil, nil, v == '1') end,
+    -- 0 = pega tudo menos a lista, 1 = so a lista
+    filtro = function(t)
+        local l = {}
+        filtroLoot = { so = t:sub(1, 1) == '1', ids = {} }
+        for id in t:sub(3):gmatch('%d+') do l[#l + 1] = tonumber(id) filtroLoot.ids[tonumber(id)] = true end
+        g_game.requestQuickLootBlackWhiteList(tonumber(t:sub(1, 1)), #l, l)
+    end,
+    tenho = function(t)
+        local n = {}
+        for id in t:gmatch('%d+') do n['i' .. id] = eu():getInventoryCount(tonumber(id), 0) end
+        mandar('tenho', n)
+    end,
+    auto = function(t)
+        auto = json.decode(t)
+        ultimo.restam = nil
+        if auto.on and auto.atk.on then g_game.setChaseMode(auto.atk.seguir and 1 or 0) end
+    end,
     anda = function(d) direcao = tonumber(d) end,
     para = function() direcao = nil end,
     toque = function(a) tocar(ponto(a)) end,
@@ -554,6 +907,7 @@ local function ouvir()
         end
     end
     if direcao then modules.game_walk.smartWalk(direcao) end
+    mostrarOnde()
 end
 
 -- ------------------------------------------------------------ liga e desliga
@@ -561,8 +915,14 @@ end
 function aoFalar(nome, nivel, modo, texto, canal)
     mandar('fala', { de = utf8(nome), modo = modo, texto = utf8(texto), canal = canal or 0 })
 end
-function aoEsperar(id, ms) mandar('espera', { magia = id, ms = ms }) end
-function aoEsperarGrupo(id, ms) mandar('espera', { grupo = id, ms = ms }) end
+function aoEsperar(id, ms)
+    livre['m' .. id] = g_clock.millis() + ms
+    mandar('espera', { magia = id, ms = ms })
+end
+function aoEsperarGrupo(id, ms)
+    livre['g' .. id] = g_clock.millis() + ms
+    mandar('espera', { grupo = id, ms = ms })
+end
 function aoMorrer()
     direcao = nil
     mandar('morreu', true)
@@ -573,6 +933,8 @@ function aoGirar() ajustarMapa() end
 function ligarHud()
     mapa = modules.game_interface.getMapPanel()
     base, ultimo, nivelMagias, catalogo = {}, {}, nil, nil
+    mexidos, escondido = {}, nil
+    livre, ultimoUso, ignorar, ondeAntes, vistoAntes = {}, {}, {}, nil, nil
     modules.game_interface.setupViewMode(2)
     -- So o desenho antigo que ja esta na tela some. O que aparecer depois (imbuir, janelas do servidor...) e janela de verdade
     for _, f in ipairs(g_ui.getRootWidget():getChildren()) do if f:isVisible() and f:getId() ~= 'topMenu' then base[f:getId()] = f end end

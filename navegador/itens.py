@@ -1,5 +1,5 @@
 """Desenho dos itens em PNG, tirado dos graficos do proprio cliente. So com a biblioteca padrao."""
-import json, lzma, os, struct, threading, zlib
+import json, lzma, os, re, struct, threading, zlib
 from functools import lru_cache
 
 
@@ -42,9 +42,15 @@ def _varints(b):
             r = s = 0
 
 
+def _bloco(t, d):
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+
+
 class Itens:
     def __init__(self, pasta):
         self.pasta, self.itens, self.trava = pasta, {}, threading.Lock()
+        # Mapa pronto da superficie (andares 0 a 7): um arquivo a cada 512 x 512 quadrados
+        self.mapas = {tuple(map(int, m.groups())): m[0] for a in os.listdir(pasta) if (m := re.match(r"minimap-32-(\d+)-(\d+)-(\d+)-.*", a))}
         with open(os.path.join(pasta, "catalog-content.json")) as f:
             cat = json.load(f)
         self.folhas = sorted((e["firstspriteid"], e["lastspriteid"], e["spritetype"], e["file"]) for e in cat if e["type"] == "sprite")
@@ -86,6 +92,23 @@ class Itens:
         bmp = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[filtro]).decompress(b[i + 12:])
         return bmp[struct.unpack("<I", bmp[10:14])[0]:]
 
+    @lru_cache(maxsize=32)
+    def mapa(self, x, y, z):
+        """Pedaco do minimapa em PNG. x e y em blocos de 32 quadrados, como no nome do arquivo."""
+        arq = self.mapas.get((x, y, z))
+        if not arq:
+            return None
+        with self.trava:
+            b = self._folha(arq)
+        linhas = bytearray()
+        for j in range(511, -1, -1):
+            l = b[j * 2048:j * 2048 + 2048]
+            t = bytearray(1536)
+            t[0::3], t[1::3], t[2::3] = l[2::4], l[1::4], l[0::4]
+            linhas += b"\0" + t
+        return (b"\x89PNG\r\n\x1a\n" + _bloco(b"IHDR", struct.pack(">IIBBBBB", 512, 512, 8, 2, 0, 0, 0))
+                + _bloco(b"IDAT", zlib.compress(bytes(linhas))) + _bloco(b"IEND", b""))
+
     @lru_cache(maxsize=4000)
     def png(self, id_, qtd=1):
         lx, ly, sp = self.itens.get(id_, (1, 1, ()))
@@ -109,8 +132,5 @@ class Itens:
             t = bytearray(dados[o:o + l * 4])
             t[0::4], t[2::4] = t[2::4], t[0::4]
             linhas += b"\0" + t
-
-        def bloco(t, d):
-            return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-        return (b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", l, a, 8, 6, 0, 0, 0))
-                + bloco(b"IDAT", zlib.compress(bytes(linhas))) + bloco(b"IEND", b""))
+        return (b"\x89PNG\r\n\x1a\n" + _bloco(b"IHDR", struct.pack(">IIBBBBB", l, a, 8, 6, 0, 0, 0))
+                + _bloco(b"IDAT", zlib.compress(bytes(linhas))) + _bloco(b"IEND", b""))

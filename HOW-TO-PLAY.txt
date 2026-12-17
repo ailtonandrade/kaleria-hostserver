@@ -45,6 +45,10 @@ PLAY ON YOUR PHONE
 3. The browser warns that the connection isn't private, because the certificate is made on your own PC.
    Tap details (or advanced) and continue.
 4. The first time, the phone downloads about 135 MB from your PC, not from the internet.
+- Minimap: drag it anywhere, tap it to walk there. Turn it on or off in the Menu.
+- Automation (robot button): attacks, heals, and uses potions, spells and runes for you. Hold the button to turn it on or off.
+- Loot: double tap a dead creature to loot it. Double tap the same corpse again to open it.
+- Menu > Loot: choose what to skip, what to collect, and which backpack gets each kind of item.
 The phone screens are in Portuguese for now.
 If you had already clicked "Allow in Windows", click it once more: phones need it.
 

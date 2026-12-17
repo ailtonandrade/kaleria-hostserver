@@ -22,6 +22,35 @@ def ler(servidor):
         if d: fim[nome[1]] = d
     return fim
 
+def lugares(servidor, sabem):
+    """Onde fica cada NPC, para o minimapa: [nome, x, y, z, tipo]. b = banco, v = viagem, l = loja."""
+    t = open(os.path.join(servidor, "data-otservbr-global", "world", "otservbr-npc.xml"), encoding="utf-8", errors="replace").read()
+    r = []
+    for x, y, z, dentro in re.findall(r'<npc centerx="(\d+)" centery="(\d+)" centerz="(\d+)"[^>]*>(.*?)\n\t</npc>', t, flags=re.S):
+        for nome, dx, dy in re.findall(r'<npc name="([^"]+)" x="(-?\d+)" y="(-?\d+)"', dentro):
+            s = sabem.get(nome, {})
+            r.append([nome, int(x) + int(dx), int(y) + int(dy), int(z), next((k for k in "bvl" if k in s), "")])
+    return r
+
+def corpos(servidor):
+    """Itens que sao corpo de monstro, frescos e nas fases seguintes ate sumir. O cliente nao sabe dizer isso sozinho."""
+    with open(os.path.join(servidor, "data", "items", "items.xml"), encoding="iso-8859-1") as f:
+        itens = {int(i): d for i, d in re.findall(r'<item id="(\d+)"[^>]*[^/]>(.*?)</item>', f.read(), flags=re.S)}
+    falta, r = set(), set()
+    for d, _, fs in os.walk(os.path.join(servidor, "data-otservbr-global", "monster")):
+        for a in fs:
+            if a.endswith(".lua"):
+                with open(os.path.join(d, a), encoding="utf-8", errors="replace") as f:
+                    falta.update(map(int, re.findall(r"monster\.corpse = (\d+)", f.read())))
+    novos = set(falta)
+    while falta:
+        i = falta.pop()
+        if i in r or i not in itens or "containersize" not in itens[i].lower():
+            continue
+        r.add(i)
+        falta.update(map(int, re.findall(r'key="decayTo" value="(\d+)"', itens[i])))
+    return sorted(novos & r), sorted(r - novos)
+
 if __name__ == "__main__":
     n = ler(sys.argv[1])
     print(len(n), len(json.dumps(n, separators=(",", ":"))), {k: n.get(k) for k in ("Naji", "Quentin", "Captain Bluebear", "Rashid", "Sam", "Frodo", "Gregor", "Muriel", "Xodet", "King Tibianus", "Tothdral", "Haroun")})

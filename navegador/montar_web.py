@@ -32,7 +32,10 @@ def montar(raiz, site, motor=os.path.join(S, "motor"), avisar=lambda p: None):
             avisar(90 * (i + 1) // len(lista))
         for nome, f in extra.items(): por(nome, open(os.path.join(S, f), "rb").read())
         por("/modules/client_hostserver/hud.lua", open(os.path.join(S, "hud.lua"), "rb").read())
-        por("/npcs.json", json.dumps(npcs.ler(os.path.join(raiz, "servidor")), separators=(",", ":"), ensure_ascii=False).encode())
+        sabem = npcs.ler(os.path.join(raiz, "servidor"))
+        for nome, d in (("/npcs.json", sabem), ("/lugares.json", npcs.lugares(os.path.join(raiz, "servidor"), sabem))):
+            por(nome, json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode())
+        por("/modules/client_hostserver/corpos.lua", ("CORPOS = {}\nfor n, l in ipairs({{%s},{%s}}) do for _, id in ipairs(l) do CORPOS[id] = n end end\n" % tuple(",".join(map(str, l)) for l in npcs.corpos(os.path.join(raiz, "servidor")))).encode())
         por("/init.lua", b"dofile('/kaleria_web.lua')\n" + open(os.path.join(jogo, "init.lua"), "rb").read())
         por("/otclientrc.lua", b"print 'Startup done :]'\n")
     avisar(95)

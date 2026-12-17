@@ -11,6 +11,7 @@ window.Hud = (() => {
     colar: '<path d="M6 4c0 8 12 8 12 0M12 10v3"/><circle cx="12" cy="16" r="3"/>', mao: '<path d="M6 18L18 6M15 5l4 4M7 14l3 3"/>',
     escudo: '<path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/>', calca: '<path d="M7 4h10l1 16h-4l-2-10-2 10H6z"/>', bota: '<path d="M8 4h6v9l5 3v3H8z"/>',
     anel: '<circle cx="12" cy="14" r="6"/><path d="M9.5 5h5L12 8z"/>', flecha: '<path d="M4 20L20 4M20 4h-6M20 4v6M4 20v-4M4 20h4"/>',
+    auto: '<path d="M12 3.5V7M5.5 7h13v11h-13zM2.5 11v4M21.5 11v4M9.3 11.3v1.4M14.7 11.3v1.4M9.5 15.3h5"/>',
     segue: '<circle cx="13" cy="4.5" r="1.8"/><path d="M12 9l-4 2-1 3M12 9l1 5 3 2 1 4M13 14l-3 3-3 3M12 9l4 3 3-1"/>'
   }
   const svg = n => `<svg viewBox="0 0 24 24">${I[n]}</svg>`
@@ -31,7 +32,7 @@ window.Hud = (() => {
   let morto = false, escalaNormal = 1, janelaAgora = [0, 0], hud, seq = 1, chave = 'hud', folhaIcones = null, larguraIcones = 1, magias = []
   const esperas = new Map(), linhas = []
   const E = { vida: {}, equip: [], malas: [], perto: [], alvo: {}, skills: { lista: [] }, modo: {} }
-  let C = { joy: true, atalhos: true, barras: true, nomes: true, avisos: true, canhoto: false, tam: 'm', qtd: 9, ver: 0, ats: null, pos: {} }
+  let C = { joy: true, atalhos: true, barras: true, nomes: true, avisos: true, canhoto: false, tam: 'm', qtd: 9, ver: 0, ats: null, pos: {}, mini: true, zoom: 1, auto: null, loot: null }
   const salvar = () => localStorage.setItem(chave, JSON.stringify(C))
   const jogo = t => FS.writeFile('/k/' + seq++, t)
   const img = i => h('img', { class: 'ic', src: `/item/${i[0]}-${i[1]}.png`, draggable: 'false', alt: '' })
@@ -140,6 +141,12 @@ window.Hud = (() => {
     for (const k of ['left', 'top', 'right', 'bottom', 'transform']) p.style[k] = ''
     const l = C.pos[lado() + p.id]
     if (l) return colocar(p, ...l)
+    // Equipamento e Por perto abrem do lado do minimapa, nunca em cima dele
+    const mini = /^p-(equip|perto)$/.test(p.id) && C.mini && q('#mini').getBoundingClientRect()
+    if (mini?.width) {
+      const r = p.getBoundingClientRect()
+      if (r.left < mini.right && r.right > mini.left && r.top < mini.bottom && r.bottom > mini.top) return lado() === 'v' ? colocar(p, r.left, mini.bottom + 8) : colocar(p, mini.right + 8, r.top)
+    }
     const n = [...hud.querySelectorAll('.mala')].indexOf(p)
     if (n > 0) lado() === 'v'
       // Duas cabem lado a lado, se o equipamento nao estiver na esquerda
@@ -191,9 +198,10 @@ window.Hud = (() => {
         const opcoes = (n, k, l) => h('div', { class: 'linha' }, n, h('div', { class: 'opcs' }, ...l.map(([v, t]) => h('button', { class: C[k] === v ? 'ligado' : '', onclick: () => { C[k] = v; refazer() } }, t))))
         const botao = (n, f) => h('button', { class: 'largo moldura', onclick: f }, n)
         c.replaceChildren(
-          ...[['Direcional', 'joy'], ['Atalhos', 'atalhos'], ['Vida e mana', 'barras'], ['Nomes no mapa', 'nomes'], ['Mensagens na tela', 'avisos'], ['Modo canhoto', 'canhoto']].map(x => chave(...x)),
+          ...[['Mini mapa', 'mini'], ['Direcional', 'joy'], ['Atalhos', 'atalhos'], ['Vida e mana', 'barras'], ['Nomes no mapa', 'nomes'], ['Mensagens na tela', 'avisos'], ['Modo canhoto', 'canhoto']].map(x => chave(...x)),
           opcoes('Tamanho dos atalhos', 'tam', [['p', 'P'], ['m', 'M'], ['g', 'G']]),
           opcoes('Quantos atalhos', 'qtd', [[6, '6'], [9, '9'], [12, '12']]),
+          botao('Loot: o que pegar e onde guardar', () => { alternar('menu'); abrirLoot() }),
           botao('Trocar roupa', () => { alternar('menu'); jogo('roupa') }),
           ...(document.documentElement.requestFullscreen ? [botao('Tela cheia', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())] : []),
           botao('Arrumar a tela', arrumar),
@@ -642,6 +650,350 @@ window.Hud = (() => {
     })
   }
 
+  // ---------------------------------------------------------------- minimapa
+  // Superficie: imagens prontas do PC (1 ponto = 1 quadrado). Caverna: o que o jogador ja viu, guardado neste aparelho
+  const Mi = { onde: null, cam: null, pontos: [], blocos: new Map(), vistos: new Map(), lugares: [], banco: null, quadro: 0 }
+  const LADO = 64, ZOOM = [1, 2, 3, 4, 6]
+  const pintar = () => { if (!Mi.quadro && C.mini) Mi.quadro = requestAnimationFrame(desenharMini) }
+
+  function blocoMapa(x, y, z) {
+    const k = `${x}-${y}-${z}`
+    if (!Mi.blocos.has(k)) {
+      const i = new Image()
+      i.onload = pintar
+      i.src = `/mapa/${k}.png`
+      Mi.blocos.set(k, i)
+    }
+    const i = Mi.blocos.get(k)
+    return i.complete && i.naturalWidth ? i : null
+  }
+
+  function abrirBanco() {
+    const r = indexedDB.open('kaleria-mapa', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('vistos')
+    r.onsuccess = () => { Mi.banco = r.result; Mi.vistos.forEach(lerVisto); pintar() }
+  }
+  function lerVisto(v) {
+    if (!Mi.banco) return
+    const r = Mi.banco.transaction('vistos').objectStore('vistos').get(v.k)
+    r.onsuccess = () => {
+      if (!r.result) return
+      r.result.forEach((c, i) => { if (c && !v.cores[i]) pintarVisto(v, i, c) })
+      pintar()
+    }
+  }
+  function visto(x, y, z) {
+    const k = `${z}:${x}:${y}`
+    let v = Mi.vistos.get(k)
+    if (!v) {
+      const tela = h('canvas', { width: LADO, height: LADO })
+      Mi.vistos.set(k, v = { k, tela, ctx: tela.getContext('2d'), cores: new Uint8Array(LADO * LADO) })
+      lerVisto(v)
+    }
+    return v
+  }
+  function pintarVisto(v, i, c) {
+    v.cores[i] = c
+    v.ctx.fillStyle = `rgb(${(c / 36 | 0) % 6 * 51},${(c / 6 | 0) % 6 * 51},${c % 6 * 51})`
+    v.ctx.fillRect(i % LADO, i / LADO | 0, 1, 1)
+  }
+  let guardandoMapa = 0
+  const sujos = new Set()
+  function verCaverna([x0, y0, z, larg, t]) {
+    for (let n = 0; n * 2 < t.length; n++) {
+      const c = parseInt(t.substr(n * 2, 2), 16)
+      if (!c) continue
+      const x = x0 + n % larg, y = y0 + (n / larg | 0), v = visto(Math.floor(x / LADO), Math.floor(y / LADO), z), i = y % LADO * LADO + x % LADO
+      if (v.cores[i] !== c) { pintarVisto(v, i, c); sujos.add(v) }
+    }
+    clearTimeout(guardandoMapa)
+    if (sujos.size) guardandoMapa = setTimeout(() => {
+      if (!Mi.banco) return
+      const s = Mi.banco.transaction('vistos', 'readwrite').objectStore('vistos')
+      sujos.forEach(v => s.put(v.cores, v.k))
+      sujos.clear()
+    }, 2000)
+    pintar()
+  }
+
+  function desenharMini() {
+    Mi.quadro = 0
+    const t = q('#mini canvas')
+    if (!t || !Mi.onde || !C.mini) return
+    const l = t.clientWidth, k = Math.min(3, devicePixelRatio || 1)
+    if (!l) return
+    if (t.width !== Math.round(l * k)) t.width = t.height = Math.round(l * k)
+    const [px, py, z] = Mi.onde
+    // A camera desliza ate o jogador; em escada, barco e templo ela pula
+    if (!Mi.cam || Mi.cam[2] !== z || Math.hypot(px - Mi.cam[0], py - Mi.cam[1]) > 12) Mi.cam = [px, py, z]
+    else {
+      const dx = px - Mi.cam[0], dy = py - Mi.cam[1]
+      if (Math.hypot(dx, dy) > .02) { Mi.cam[0] += dx * .16; Mi.cam[1] += dy * .16; pintar() } else { Mi.cam[0] = px; Mi.cam[1] = py }
+    }
+    const g = t.getContext('2d'), s = ZOOM[C.zoom], meio = l / 2
+    const sx = x => (x - Mi.cam[0] - .5) * s + meio, sy = y => (y - Mi.cam[1] - .5) * s + meio
+    g.setTransform(k, 0, 0, k, 0, 0)
+    g.imageSmoothingEnabled = false
+    g.fillStyle = '#0a1026'
+    g.fillRect(0, 0, l, l)
+    const r = meio / s + 1, x0 = Mi.cam[0] - r, x1 = Mi.cam[0] + r, y0 = Mi.cam[1] - r, y1 = Mi.cam[1] + r
+    const por = (im, x, y, n) => g.drawImage(im, Math.round(sx(x) * k) / k, Math.round(sy(y) * k) / k, n * s, n * s)
+    if (z < 8) {
+      const bx = v => Math.floor((v / 32 - 996) / 16), by = v => Math.floor((v / 32 - 968) / 16)
+      for (let x = Math.max(0, bx(x0)); x <= bx(x1); x++) for (let y = Math.max(0, by(y0)); y <= by(y1); y++) {
+        const b = blocoMapa(996 + x * 16, 968 + y * 16, z)
+        if (b) por(b, (996 + x * 16) * 32, (968 + y * 16) * 32, 512)
+      }
+    } else for (let x = Math.floor(x0 / LADO); x <= Math.floor(x1 / LADO); x++) for (let y = Math.floor(y0 / LADO); y <= Math.floor(y1 / LADO); y++) por(visto(x, y, z).tela, x * LADO, y * LADO, LADO)
+    const bola = (x, y, raio, cor) => { g.beginPath(); g.arc(sx(x + .5), sy(y + .5), raio, 0, 7); g.fillStyle = cor; g.fill(); g.lineWidth = 1; g.strokeStyle = '#000'; g.stroke() }
+    // NPCs: banco, loja e viagem com simbolo; os outros so um ponto
+    for (const [, x, y, lz, tipo] of Mi.lugares) {
+      if (lz !== z || x < x0 || x > x1 || y < y0 || y > y1) continue
+      if (!tipo || s < 2) { bola(x, y, 1.8, '#8fdc7a'); continue }
+      bola(x, y, 5.5, { b: '#f0c469', l: '#8fdc7a', v: '#7fc8f5' }[tipo])
+      const a = sx(x + .5), b = sy(y + .5)
+      g.strokeStyle = g.fillStyle = '#10182f'
+      g.lineWidth = 1.3
+      g.beginPath()
+      if (tipo === 'b') { g.font = '800 8.5px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', a, b + .6) }
+      else if (tipo === 'l') { g.rect(a - 2.5, b - 1, 5, 3.6); g.fill(); g.beginPath(); g.arc(a, b - 1, 1.6, Math.PI, 0); g.stroke() }
+      else { g.moveTo(a - 3.2, b + .8); g.lineTo(a + 3.2, b + .8); g.lineTo(a + 1.8, b + 3); g.lineTo(a - 1.8, b + 3); g.fill(); g.beginPath(); g.moveTo(a, b + .5); g.lineTo(a, b - 3.4); g.lineTo(a + 2.6, b - .6); g.stroke() }
+    }
+    for (const [x, y, tipo] of Mi.pontos) if (tipo !== 'n') bola(x, y, 2.6, tipo === 'm' ? '#ff4d3a' : '#5fb0ff')
+    bola(px, py, 3.6, '#fff')
+    g.beginPath(); g.arc(sx(px + .5), sy(py + .5), 6.2, 0, 7); g.lineWidth = 1.4; g.strokeStyle = '#f0c469'; g.stroke()
+  }
+
+  function minimapa() {
+    const b = (t, n, f) => h('button', { class: 'moldura', 'aria-label': n, onclick: f }, t)
+    const zoom = d => () => { C.zoom = Math.max(0, Math.min(ZOOM.length - 1, C.zoom + d)); salvar(); pintar() }
+    const p = h('section', { id: 'mini', class: 'moldura', 'aria-label': 'Mini mapa' }, h('canvas'), h('div', {}, b('−', 'Afastar', zoom(-1)), b('+', 'Aproximar', zoom(1))))
+    // Arrastar leva o mapa; toque curto manda o personagem andar ate la
+    p.addEventListener('pointerdown', e => {
+      if (e.button || e.target.closest('button') || hud.classList.contains('arrumar')) return
+      e.stopPropagation()
+      const c = p.getBoundingClientRect(), dx = e.clientX - c.left, dy = e.clientY - c.top
+      let andou = false
+      prender(p, e)
+      p.onpointermove = m => {
+        if (!andou && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 9) return
+        if (!andou) { andou = true; tremer(8); p.classList.remove('pousa'); p.classList.add('voando') }
+        colocar(p, m.clientX - dx, m.clientY - dy)
+      }
+      p.onpointerup = p.onpointercancel = m => {
+        p.onpointermove = p.onpointerup = p.onpointercancel = null
+        p.classList.remove('voando')
+        if (!andou) {
+          const s = ZOOM[C.zoom]
+          if (m.type === 'pointerup' && Mi.cam) jogo(`vai ${Math.round(Mi.cam[0] + (dx - c.width / 2) / s)} ${Math.round(Mi.cam[1] + (dy - c.height / 2) / s)} ${Mi.cam[2]}`)
+          return
+        }
+        // Perto da borda ele encosta sozinho, com a mesma folga das outras pecas
+        const perto = (v, t, max) => v < 30 ? 8 : v > max - t - 30 ? max - t - 8 : v
+        const x = perto(p.offsetLeft, p.offsetWidth, innerWidth), y = perto(p.offsetTop, p.offsetHeight, innerHeight)
+        p.classList.add('pousa')
+        colocar(p, x, y)
+        C.pos[lado() + 'mini'] = [x, y]
+        salvar()
+        aplicar()
+      }
+    })
+    return p
+  }
+
+  // ---------------------------------------------------------------- automacao
+  // As regras rodam no jogo (hud.lua); aqui a pessoa escolhe e ve o que esta acontecendo
+  const POCOES = [[7876, 'Small Health Potion', 'hp'], [266, 'Health Potion', 'hp'], [236, 'Strong Health Potion', 'hp'], [239, 'Great Health Potion', 'hp'], [7643, 'Ultimate Health Potion', 'hp'], [23375, 'Supreme Health Potion', 'hp'],
+    [268, 'Mana Potion', 'mp'], [237, 'Strong Mana Potion', 'mp'], [238, 'Great Mana Potion', 'mp'], [23373, 'Ultimate Mana Potion', 'mp'], [7642, 'Great Spirit Potion', 'hp'], [23374, 'Ultimate Spirit Potion', 'hp'],
+    [3152, 'Intense Healing Rune', 'hp'], [3160, 'Ultimate Healing Rune', 'hp']]
+  const RUNAS = [[3174, 'Light Magic Missile'], [3198, 'Heavy Magic Missile'], [3179, 'Stalagmite'], [3158, 'Icicle'], [3189, 'Fireball'], [3155, 'Sudden Death'], [3161, 'Avalanche'], [3191, 'Great Fireball'], [3202, 'Thunderstorm'], [3175, 'Stone Shower'], [3200, 'Explosion']]
+  const LINHAS = [['Ficar vivo', [['cura', 'Cura com magia'], ['mana', 'Mana'], ['pot1', 'Poção 1'], ['pot2', 'Poção 2']]], ['Atacar', [['atk', 'Ataque automático'], ['mag1', 'Magia 1'], ['mag2', 'Magia 2'], ['runa1', 'Runa 1'], ['runa2', 'Runa 2']]]]
+  const NOMEITEM = new Map([...POCOES, ...RUNAS])
+  let restam = {}, tenho = {}, aoContar = null
+  const ehCura = m => lista(m.g).includes(2) && !/Wound|Poison|Burn|Curse|Bleed|Electr|Mass|Party|Friend|Sio/i.test(m.n)
+  const ehAtaque = m => lista(m.g).includes(1)
+
+  function criarAuto() {
+    const magia = () => ({ on: false, m: null, n: 1, d: 3, esp: 0 }), runa = () => ({ on: false, id: null, n: 1, esp: 0 })
+    C.auto = { on: false, atk: { on: true, quem: 'perto', alcance: 5, seguir: true }, cura: { on: true, m: null, p: 70, esp: 0 }, mana: { on: true, id: 268, de: 'mp', p: 50, esp: 0 },
+      pot1: { on: false, id: 266, de: 'hp', p: 50, esp: 0 }, pot2: { on: false, id: 236, de: 'hp', p: 30, esp: 0 }, mag1: magia(), mag2: magia(), runa1: runa(), runa2: runa() }
+  }
+  function mandarAuto() {
+    if (!C.auto) return
+    const a = structuredClone(C.auto)
+    for (const k of ['cura', 'mag1', 'mag2']) if (a[k].m) a[k].m.g = lista(a[k].m.g); else delete a[k].m
+    for (const k of ['runa1', 'runa2']) if (!a[k].id) delete a[k].id
+    jogo('auto ' + JSON.stringify(a))
+    for (const c of ['ligado', 'vivo']) q('[data-dock=auto]').classList.toggle(c, C.auto.on)
+  }
+  const mudarAuto = () => { salvar(); mandarAuto(); telaAuto() }
+  function ligarAuto(v) {
+    C.auto.on = v
+    salvar(); mandarAuto(); tremer(14)
+    avisar(v ? 'Automação ligada.' : 'Automação desligada.')
+    if (q('#t-auto')) telaAuto()
+  }
+
+  function resumoAuto(k) {
+    const l = C.auto[k], junto = (...t) => t.filter(Boolean).join(' · '), espera = l.esp ? `a cada ${l.esp} s` : ''
+    if (k === 'atk') return junto(l.quem === 'fraco' ? 'o mais fraco' : 'o mais perto', `até ${l.alcance} quadrados`, l.seguir && 'segue o monstro')
+    if (k === 'cura') return l.m ? junto(l.m.n, `vida em ${l.p}% ou menos`) : 'Toque para escolher a magia'
+    if (l.de) return junto(NOMEITEM.get(l.id), `${l.de === 'hp' ? 'vida' : 'mana'} em ${l.p}% ou menos`, espera)
+    const n = l.n > 1 ? `com ${l.n} ou mais monstros` : ''
+    if (k.startsWith('mag')) return l.m ? junto(l.m.n, ehAtaque(l.m) && n, espera) : 'Toque para escolher a magia'
+    return l.id ? junto(NOMEITEM.get(l.id), n, espera) : 'Toque para escolher a runa'
+  }
+  const vazioAuto = l => 'm' in l ? !l.m : 'id' in l ? !l.id : false
+
+  function telaAuto() {
+    const p = tela('auto', 'Automação', () => { }), rolagem = p.querySelector('.lista')?.scrollTop || 0, a = C.auto
+    const linha = ([k, nome]) => {
+      const l = a[k], fig = h('i', { class: 'fig', 'data-k': k })
+      if (l.m) fig.append(iconeMagia(l.m.i, 38)); else if (l.id) fig.append(img([l.id, 1]), h('span', { class: 'qt' })); else fig.innerHTML = svg(k === 'atk' ? 'espadas' : 'mais')
+      return h('div', { class: 'regra' + (l.on ? ' on' : '') }, h('button', { class: 'abre', onclick: () => ajustarAuto(k, nome) }, fig, h('span', {}, nome, h('small', {}, resumoAuto(k)))),
+        h('button', { class: 'chave', role: 'switch', 'aria-checked': String(l.on), 'aria-label': nome, onclick: () => { if (!l.on && vazioAuto(l)) return ajustarAuto(k, nome); l.on = !l.on; mudarAuto() } }))
+    }
+    p.corpo.replaceChildren(h('button', { class: 'mestre' + (a.on ? ' on' : ''), onclick: () => ligarAuto(!a.on) }, h('i', { html: svg('auto') }), h('span', {}, a.on ? 'Ligada' : 'Desligada', h('small', {}, a.on ? 'Toque para parar tudo' : 'Toque para começar'))),
+      h('div', { class: 'lista' }, ...LINHAS.flatMap(([t, l]) => [h('h3', {}, t), ...l.map(linha)]), h('p', { class: 'vazia' }, 'Segure o dedo no botão do robô para ligar e desligar sem abrir esta tela.')))
+    p.querySelector('.lista').scrollTop = rolagem
+    contarAuto()
+    girarAuto()
+  }
+  function contarAuto() {
+    for (const f of hud.querySelectorAll('#t-auto [data-k]')) {
+      const s = f.querySelector('.qt'), n = restam[f.dataset.k] || 0
+      if (s) { s.textContent = n ? curto(n) : 'acabou'; f.classList.toggle('acabou', !n) }
+    }
+  }
+  // Relogio de espera em cima do icone de cada regra
+  let girandoAuto = false
+  function girarAuto() {
+    const agora = performance.now()
+    let vivo = false
+    for (const f of hud.querySelectorAll('#t-auto [data-k]')) {
+      const l = C.auto[f.dataset.k]
+      let w = null, o = f.querySelector('em')
+      for (const k of ['k' + f.dataset.k, ...(l.m ? ['m' + l.m.id, ...lista(l.m.g).map(g => 'g' + g)] : [])]) { const x = esperas.get(k); if (x && x.fim > agora && (!w || x.fim > w.fim)) w = x }
+      if (!w) { o?.remove(); continue }
+      vivo = true
+      if (!o) f.append(o = h('em'))
+      o.style.setProperty('--p', (w.fim - agora) / w.ms * 100 + '%')
+    }
+    if (vivo && !girandoAuto) { girandoAuto = true; requestAnimationFrame(() => { girandoAuto = false; girarAuto() }) }
+  }
+
+  function ajustarAuto(k, nome, escolhendo = vazioAuto(C.auto[k])) {
+    const l = C.auto[k], refazer = () => { mudarAuto(); ajustarAuto(k, nome, false) }, rolagem = q('#folha .corpo')?.scrollTop || 0
+    folha(nome, c => {
+      if (escolhendo) {
+        const pronto = () => { l.on = true; refazer() }
+        if ('m' in l) {
+          const ms = magias.filter(m => k === 'cura' ? ehCura(m) : !lista(m.g).includes(2))
+          if (!ms.length) return c.append(h('p', { class: 'vazia' }, 'Você ainda não tem magias deste tipo neste nível.'))
+          return c.append(...ms.map(m => h('button', { class: 'magia', onclick: () => {
+            l.m = m
+            // Magia de apoio (haste, escudo) nao precisa de monstro; so nao pode repetir toda hora
+            if (k !== 'cura') { l.esp = ehAtaque(m) ? 0 : 20; l.d = m.r > 0 ? Math.min(7, m.r) : [4, 8].includes(E.vida.voc) || /^exori( gran| mas)?$/.test(m.f) ? 1 : 3 }
+            pronto()
+          } }, iconeMagia(m.i, 36), h('span', {}, m.n, h('small', {}, m.f)), h('em', {}, m.mp + ' mana'))))
+        }
+        jogo('tenho ' + (l.de ? POCOES : RUNAS).map(i => i[0]).join(' '))
+        aoContar = () => { if (c.isConnected && c.childNodes.length) { aoContar = null; ajustarAuto(k, nome, true) } }
+        const itens = (l.de ? POCOES : RUNAS).map(i => ({ id: i[0], n: i[1], de: i[2], tem: tenho['i' + i[0]] || 0 })).sort((a, b) => !!b.tem - !!a.tem)
+        return c.append(...itens.map(i => linhaItem(i.id, i.n, i.tem ? `na mochila: ${num(i.tem)}` : 'você não tem', '', () => { l.id = i.id; if (i.de && k !== 'mana') l.de = i.de; pronto() })))
+      }
+      const fila = (t, ...e) => h('div', { class: 'ajuste' }, h('span', {}, t), ...e)
+      const opcs = (t, campo, ops) => fila(t, h('div', { class: 'opcs' }, ...ops.map(([v, n]) => h('button', { class: l[campo] === v ? 'ligado' : '', onclick: () => { l[campo] = v; refazer() } }, n))))
+      const barra = (t, campo, min, max, passo, diz) => {
+        const v = h('b', {}, diz(l[campo])), b = h('input', { type: 'range', min, max, step: passo, 'aria-label': t })
+        b.value = l[campo]
+        b.oninput = () => { l[campo] = +b.value; v.textContent = diz(l[campo]) }
+        b.onchange = mudarAuto
+        return h('div', { class: 'ajuste regua' }, h('span', {}, t), v, b)
+      }
+      const quadrados = v => v + (v > 1 ? ' quadrados' : ' quadrado')
+      if (l.m) c.append(h('button', { class: 'magia escolhida', onclick: () => ajustarAuto(k, nome, true) }, iconeMagia(l.m.i, 36), h('span', {}, l.m.n, h('small', {}, l.m.f)), h('em', {}, 'trocar')))
+      if (l.id) c.append(h('button', { class: 'magia escolhida', onclick: () => ajustarAuto(k, nome, true) }, h('i', { class: 'fig' }, img([l.id, 1])), h('span', {}, NOMEITEM.get(l.id)), h('em', {}, 'trocar')))
+      if (k === 'atk') {
+        const s = h('button', { class: 'chave', role: 'switch', 'aria-checked': String(l.seguir), 'aria-label': 'Seguir o monstro', onclick: () => { l.seguir = !l.seguir; refazer() } })
+        c.append(opcs('Atacar primeiro', 'quem', [['perto', 'O mais perto'], ['fraco', 'O mais fraco']]), barra('Distância', 'alcance', 1, 7, 1, quadrados), h('div', { class: 'linha' }, 'Seguir o monstro', s))
+      }
+      if (k.startsWith('pot')) c.append(opcs('Olhar para', 'de', [['hp', 'Vida'], ['mp', 'Mana']]))
+      if ('p' in l) c.append(barra(`Usar com ${k === 'cura' || l.de === 'hp' ? 'vida' : 'mana'} em`, 'p', 5, 95, 5, v => v + '% ou menos'))
+      const ataca = k.startsWith('runa') || k.startsWith('mag') && ehAtaque(l.m)
+      if (ataca) c.append(opcs('Mínimo de monstros juntos', 'n', [1, 2, 3, 4, 5].map(v => [v, String(v)])))
+      if (ataca && l.m) c.append(barra('Distância do alvo', 'd', 1, 7, 1, quadrados))
+      if ('esp' in l && k !== 'cura') c.append(opcs('Esperar entre um uso e outro', 'esp', [[0, 'Não'], [3, '3 s'], [5, '5 s'], [10, '10 s'], [20, '20 s'], [60, '60 s']]))
+      c.append(h('button', { class: 'ouro largo', onclick: tirarFolha }, 'Pronto'))
+    })
+    const c = q('#folha .corpo')
+    if (c && !escolhendo) c.scrollTop = rolagem
+  }
+
+  // ---------------------------------------------------------------- loot
+  // O servidor guarda qual mochila recebe cada tipo; a lista de pular ou coletar fica neste aparelho e vai para ele ao entrar
+  const TIPOS = [[31, 'Todo o resto', 2853], [30, 'Dinheiro', 3031], [24, 'Creature products', 5877], [15, 'Valiosos', 3028], [10, 'Poções', 266], [12, 'Runas', 3155], [6, 'Comida', 3577], [1, 'Armaduras', 3357], [7, 'Elmos', 3351], [8, 'Calças', 3557], [3, 'Botas', 3552], [13, 'Escudos', 3425], [2, 'Amuletos', 3081], [11, 'Anéis', 3051],
+    [17, 'Machados', 3269], [18, 'Clavas', 3270], [20, 'Espadas', 3264], [19, 'Armas de distância', 3350], [21, 'Wands e rods', 3074], [16, 'Munição', 3447], [14, 'Ferramentas', 3457], [4, 'Mochilas e bolsas', 2854], [5, 'Decoração', 2811], [9, 'Outros', 3031]]
+  const Lo = { aba: 'que', busca: '', onde: {}, principal: true, malas: [] }
+  const filtro = () => C.loot ??= { modo: 'pular', pular: [], pegar: [] }
+  const mandarFiltro = () => { const f = filtro(); jogo(`filtro ${f.modo === 'pegar' ? 1 : 0} ` + f[f.modo].map(i => i[0]).join(' ')) }
+  const naLista = (k, id) => filtro()[k].some(i => i[0] === id)
+  function mudarLista(k, id, nome) {
+    const f = filtro()
+    f[k] = naLista(k, id) ? f[k].filter(i => i[0] !== id) : [...f[k], [id, nome]]
+    salvar()
+    mandarFiltro()
+  }
+
+  function telaLoot() {
+    const p = tela('loot', 'Loot', () => { }), f = filtro(), rolagem = p.querySelector('.lista')?.scrollTop || 0
+    const cab = abas([['que', 'O que pegar'], ['onde', 'Onde guardar']], Lo.aba, k => { Lo.aba = k; if (k === 'onde') jogo('mochilas'); telaLoot() })
+    if (Lo.aba === 'onde') {
+      p.corpo.replaceChildren(cab, h('div', { class: 'linha' }, 'Sem mochila escolhida, usar a principal', h('button', { class: 'chave', role: 'switch', 'aria-checked': String(Lo.principal), 'aria-label': 'Usar a mochila principal', onclick: () => jogo('lootprincipal ' + (Lo.principal ? 0 : 1)) })),
+        h('div', { class: 'lista' }, ...TIPOS.map(([t, n, icone]) => {
+          const id = Lo.onde[t]
+          const b = linhaItem(icone, n, id ? 'vai para esta mochila' : t === 31 ? 'mochila principal' : 'igual a "Todo o resto"', '', () => escolherMochila(t, n))
+          b.lastChild.append(...(id ? [h('i', { class: 'fig' }, img([id, 1]))] : ['escolher']))
+          return b
+        })))
+      p.querySelector('.lista').scrollTop = rolagem
+      return
+    }
+    const k = f.modo, l = h('div', { class: 'lista' })
+    const listar = () => {
+      const b = semAcento(Lo.busca), minha = f[k]
+      // Sem busca: a lista da pessoa e o que esta nas mochilas abertas. Com busca: todos os itens
+      const nomes = new Map(M.catalogo.map(i => [i[0], i[1]]))
+      const todos = [[3031, 'gold coin'], [3035, 'platinum coin'], ...M.catalogo]
+      const perto = [...new Set(possuidos().map(i => i[0]))].filter(id => nomes.has(id) && !naLista(k, id)).map(id => [id, nomes.get(id)])
+      const linha = ([id, n]) => {
+        const tem = naLista(k, id)
+        const e = linhaItem(id, n, tem ? k === 'pular' ? 'fica no corpo' : 'vai para a mochila' : '', tem ? 'tirar' : k === 'pular' ? 'pular' : 'coletar', () => { mudarLista(k, id, n); const r = l.scrollTop; listar(); l.scrollTop = r })
+        if (tem) e.classList.add('marcada')
+        return e
+      }
+      if (b) {
+        const r = todos.filter(i => semAcento(i[1]).includes(b)).sort((x, y) => semAcento(y[1]).startsWith(b) - semAcento(x[1]).startsWith(b)).slice(0, 60)
+        return l.replaceChildren(...(r.length ? r.map(linha) : [h('p', { class: 'vazia' }, 'Nada encontrado.')]))
+      }
+      l.replaceChildren(h('h3', {}, k === 'pular' ? 'Deixar no corpo' : 'Pegar do corpo'), ...(minha.length ? minha.map(linha) : [h('p', { class: 'vazia' }, k === 'pular' ? 'Nada na lista: você pega tudo. Procure um item acima para deixar ele no corpo.' : 'Nada na lista: assim você não pega nada. Procure os itens que você quer pegar.')]),
+        ...(perto.length ? [h('h3', {}, 'Nas suas mochilas abertas'), ...perto.map(linha)] : []))
+    }
+    const modo = h('div', { class: 'opcs' }, ...[['pular', 'Tudo, menos a lista'], ['pegar', 'Só o que está na lista']].map(([v, n]) => h('button', { class: k === v ? 'ligado' : '', onclick: () => { f.modo = v; salvar(); mandarFiltro(); telaLoot() } }, n)))
+    p.corpo.replaceChildren(cab, h('div', { class: 'ajuste modo' }, modo), buscar(Lo.busca, t => { Lo.busca = t; listar() }), l)
+    listar()
+    l.scrollTop = rolagem
+  }
+  function abrirLoot() { Lo.busca = ''; jogo('catalogo'); jogo('mochilas'); telaLoot() }
+
+  function escolherMochila(t, nome) {
+    folha(nome, c => {
+      c.append(h('p', { class: 'vazia' }, 'Em qual mochila guardar? Se ela não aparecer, abra a mochila onde ela está.'),
+        ...Lo.malas.map(m => linhaItem(m.id, m.nome, m.ref[0] === 'e' ? 'equipada' : 'dentro de ' + m.em, Lo.onde[t] === m.id ? 'atual' : '', () => { tirarFolha(); jogo(`loot ${t} ${m.ref}`) })))
+      if (Lo.onde[t]) c.append(h('button', { class: 'largo moldura', onclick: () => { tirarFolha(); jogo('lootsem ' + t) } }, 'Tirar a mochila deste tipo'))
+    })
+  }
+
   // ---------------------------------------------------------------- mensagens do jogo
   function encher(s, v, m) {
     const e = q(s), p = m ? Math.min(1, v / m) : 0
@@ -680,14 +1032,26 @@ window.Hud = (() => {
       const k = l ? Math.min(3.2, Math.max(1, (l + 12) / innerWidth, (a + 12) / innerHeight)) : escalaNormal
       if (Math.abs(k - Module.escala) > .01) { Module.escala = k; dispatchEvent(new Event('resize')) }
     },
-    magias(d) { magias = lista(d); if (!C.ats) sugerir(); desenharAtalhos() },
+    magias(d) {
+      magias = lista(d)
+      if (!C.ats) sugerir()
+      desenharAtalhos()
+      if (!C.auto) criarAuto()
+      // A primeira cura aprendida ja entra sozinha
+      const sabe = m => m && magias.find(x => x.id === m.id)
+      C.auto.cura.m = sabe(C.auto.cura.m) || magias.filter(m => ehCura(m) && !/recovery/i.test(m.n)).pop() || null
+      for (const k of ['mag1', 'mag2']) if (!(C.auto[k].m = sabe(C.auto[k].m) || null)) C.auto[k].on = false
+      salvar()
+      mandarAuto()
+      mandarFiltro()
+    },
     menu(d) { folha(d.titulo || 'O que fazer?', c => c.append(...d.opcoes.map((t, i) => h('button', { class: 'opcao', onclick: () => { tirarFolha(); jogo('opcao ' + (i + 1)) } }, t)))) },
     mira(v) {
       hud.classList.toggle('mira', v)
       q('#dica')?.remove()
       if (v) hud.append(h('div', { id: 'dica', class: 'moldura' }, 'Toque onde quer usar', h('button', { class: 'moldura', onclick: () => jogo('cancelamira') }, 'Cancelar')))
     },
-    espera(d) { esperas.set(d.magia != null ? 'm' + d.magia : 'g' + d.grupo, { fim: performance.now() + d.ms, ms: d.ms }); girarEsperas() },
+    espera(d) { esperas.set(d.magia != null ? 'm' + d.magia : 'g' + d.grupo, { fim: performance.now() + d.ms, ms: d.ms }); girarEsperas(); girarAuto() },
     fala(d) {
       if ([9, 34, 35, 43, 44].includes(d.modo)) return
       const doNpc = d.modo === 10 || d.modo === 51
@@ -698,19 +1062,42 @@ window.Hud = (() => {
       // Numeros de dano, cura e experiencia ja sobem no mapa; na conversa so atrapalham
       if ([21, 22, 23, 24, 25, 26, 27, 41].includes(d.modo)) return
       const t = d.texto.replace(/\{\d+\|([^}]*)\}/g, '$1')
+      // O robo usa pocao e runa sem parar: nao encher a tela com isso
+      if (C.auto?.on && /^Using one of/.test(t)) return
       avisar(t)
       anotar(d.modo === 20 ? 'f-olhar' : d.modo === 17 ? 'f-ruim' : 'f-jogo', '', t)
     },
     atalhar, oi: () => cumprimentar(),
+    onde(d) { Mi.onde = d; pintar() },
+    pontos(d) { Mi.pontos = lista(d); pintar() },
+    visto: verCaverna,
+    pegou() { tremer(14) },
+    loot(d) { Lo.principal = d.principal; Lo.onde = Object.fromEntries(lista(d.onde)); if (q('#t-loot')) telaLoot() },
+    mochilas(d) { Lo.malas = lista(d) },
+    lootitem({ id, nome }) {
+      folha(nome, c => c.append(h('p', { class: 'vazia' }, filtro().modo === 'pular' ? 'Agora você pega tudo, menos o que está na lista de pular.' : 'Agora você só pega o que está na lista de coletar.'),
+        ...[['pular', 'Pular no loot'], ['pegar', 'Coletar no loot']].map(([k, n]) => h('button', { class: 'opcao', onclick: () => {
+          mudarLista(k, id, nome)
+          tirarFolha()
+          avisar(naLista(k, id) ? `${nome}: na lista de ${k === 'pular' ? 'pular' : 'coletar'}.` : `${nome}: fora da lista.`)
+        } }, naLista(k, id) ? `Tirar da lista de ${k === 'pular' ? 'pular' : 'coletar'}` : n)),
+        h('button', { class: 'opcao', onclick: () => { tirarFolha(); abrirLoot() } }, 'Abrir o menu de loot')))
+    },
+    lootaqui({ ref, nome }) {
+      folha('Guardar aqui: ' + nome, c => c.append(...TIPOS.map(([t, n, icone]) => linhaItem(icone, n, '', '', () => { tirarFolha(); jogo(`loot ${t} ${ref}`) }))))
+    },
+    tenho(d) { const mudou = JSON.stringify(d) !== JSON.stringify(tenho); tenho = d; if (mudou) aoContar?.() },
+    restam(d) { restam = d; contarAuto() },
+    usou({ k, ms }) { esperas.set('k' + k, { fim: performance.now() + ms, ms }); girarAuto() },
     loja(d) { if (!d) return tirarTela('loja'); L.itens = lista(d); L.aba = L.itens.some(i => i[3]) ? 'c' : 'v'; L.busca = ''; telaLoja() },
     bens(d) { L.ouro = d.ouro; L.tenho = new Map(lista(d.itens)); if (q('#t-loja')) listarLoja() },
     stash(d) { S.itens = lista(d); telaStash() },
-    catalogo(d) { M.catalogo = lista(d) },
+    catalogo(d) { M.catalogo = lista(d); if (q('#t-loot')) telaLoot() },
     mercado(d) { if (!d) return tirarTela('mercado'); M.depot = lista(d.depot); M.ouro = d.ouro; if (!q('#t-mercado')) { M.aba = 'itens'; M.item = null } telaMercado() },
     ofertas(d) { M.ouro = d.ouro; M.ofertas = { compra: lista(d.compra), venda: lista(d.venda) }; if (q('#t-mercado') && (M.item || M.aba !== 'itens')) telaMercado() },
     aviso: avisar, morreu() {
       morto = true
-      for (const n of ['loja', 'stash', 'mercado', 'npc']) tirarTela(n)
+      for (const n of ['loja', 'stash', 'mercado', 'npc', 'auto', 'loot']) tirarTela(n)
       npc = null
       tirarFolha()
       const voltar = h('button', { class: 'largo moldura', onclick: () => { voltar.disabled = true; voltar.textContent = 'Voltando...'; jogo('renascer') } }, 'Voltar ao jogo')
@@ -729,12 +1116,17 @@ window.Hud = (() => {
   function aplicar() {
     // ver: 0 = tudo, 1 = so vida, direcional e atalhos, 2 = so o jogo
     const arrumando = hud.classList.contains('arrumar')
-    hud.className = [['', 'limpo', 'nada'][C.ver], C.canhoto ? 'canhoto' : '', C.tam, arrumando ? 'arrumar' : '', janelaAgora[0] ? 'janela' : ''].join(' ')
+    hud.className = [['', 'limpo', 'nada'][C.ver], C.canhoto ? 'canhoto' : '', C.tam, arrumando ? 'arrumar' : '', janelaAgora[0] ? 'janela' : '', ''].join(' ')
+    // Minimapa no alto da tela: o alvo e as dicas abrem espaco para ele
+    const m = q('#mini')
+    m.hidden = !C.mini
+    if (C.mini && !C.ver && m.offsetTop < 120) hud.classList.add(m.offsetLeft + m.offsetWidth / 2 < innerWidth / 2 ? 'miniEsq' : 'miniDir')
     q('#zona').hidden = !C.joy
     q('#zona').classList.toggle('dica', !C.sabe)
     q('#atalhos').hidden = !C.atalhos
     q('#topo').hidden = !C.barras
     q('#olho').classList.toggle('ligado', C.ver > 0)
+    jogo('mini ' + (C.mini ? 1 : 0))
     jogo('nomes ' + (C.nomes ? 1 : 0))
   }
 
@@ -782,8 +1174,8 @@ window.Hud = (() => {
   }
 
   // ---------------------------------------------------------------- arrumar a tela
-  const PECAS = '#topo,#olho,#dock,#atalhos'
-  const pecasNoLugar = () => hud.querySelectorAll(PECAS).forEach(noLugar)
+  const PECAS = '#topo,#olho,#dock,#atalhos,#mini'
+  const pecasNoLugar = () => { hud.querySelectorAll(PECAS).forEach(noLugar); aplicar() }
   function arrumar() {
     for (const n in PAINEIS) q('#p-' + n)?.remove()
     q('#chat')?.remove()
@@ -823,6 +1215,8 @@ window.Hud = (() => {
     try { C = { ...C, ...JSON.parse(localStorage.getItem(chave) || '{}') } } catch { }
     FS.mkdir('/k')
     try { PALAVRAS = JSON.parse(FS.readFile('/npcs.json', { encoding: 'utf8' })) } catch { }
+    try { Mi.lugares = JSON.parse(FS.readFile('/lugares.json', { encoding: 'utf8' })) } catch { }
+    try { abrirBanco() } catch { }
     folhaIcones = URL.createObjectURL(new Blob([FS.readFile('/data/images/game/spells/spell-icons-32x32.png')], { type: 'image/png' }))
     const im = new Image()
     im.onload = () => { larguraIcones = im.width; desenharAtalhos() }
@@ -834,17 +1228,17 @@ window.Hud = (() => {
         h('div', { id: 'nivel', class: 'moldura' }, h('small', {}, 'Nível'), h('b'), h('i')),
         h('div', { class: 'barra vida' }, h('i'), h('span')), h('div', { class: 'barra mana' }, h('i'), h('span'))),
       h('div', { id: 'alvo', class: 'moldura', hidden: '' }, h('b'), h('div', {}, h('i')), h('button', { html: svg('x').replace('<svg', '<svg width="15" height="15"'), 'aria-label': 'Parar de atacar', onclick: () => jogo('solta') })),
-      h('div', { id: 'avisos' }), h('div', { id: 'atalhos' }),
+      h('div', { id: 'avisos' }), h('div', { id: 'atalhos' }), minimapa(),
       h('nav', { id: 'dock' },
         d('menu', 'menu', 'Menu', () => alternar('menu')), d('equip', 'armadura', 'Equipamento', () => alternar('equip')),
         d('mala', 'mala', 'Mochila', () => E.malas.length ? E.malas.forEach(m => jogo('fecha ' + m.id)) : jogo('mochila')),
-        d('perto', 'perto', 'Por perto', () => alternar('perto')), d('chat', 'chat', 'Conversa', chat), d('skills', 'barras', 'Habilidades', () => alternar('skills'))),
+        gesto(d('auto', 'auto', 'Automação', null), { toque: () => q('#t-auto') ? tirarTela('auto') : telaAuto(), segura: () => ligarAuto(!C.auto.on) }), d('perto', 'perto', 'Por perto', () => alternar('perto')), d('chat', 'chat', 'Conversa', chat), d('skills', 'barras', 'Habilidades', () => alternar('skills'))),
       h('button', { id: 'olho', class: 'redondo moldura', 'aria-label': 'Mostrar ou esconder a tela', html: svg('olho'), onclick: () => { C.ver = (C.ver + 1) % 3; salvar(); aplicar() } }))
     document.body.append(hud)
     ligarArrumar()
     addEventListener('resize', () => setTimeout(() => {
       if (janelaAgora[0]) R.janela(janelaAgora)
-      hud.querySelectorAll('.painel').forEach(noLugar); desenharAtalhos(); pecasNoLugar() }, 60))
+      hud.querySelectorAll('.painel').forEach(noLugar); aplicar(); desenharAtalhos(); pecasNoLugar(); pintar() }, 60))
   }
   return { iniciar, receber }
 })()

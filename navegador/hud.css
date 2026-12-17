@@ -40,10 +40,20 @@
 .redondo:active{filter:brightness(1.4)}
 #hud svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 #hud .redondo.ligado{border-color:var(--ouro);color:var(--ouro);background:linear-gradient(180deg,#4361bd,#243882)}
+#hud .redondo.vivo::before{content:"";position:absolute;inset:-3px;border-radius:13px;border:2px solid var(--ouro);animation:vivo 1.4s infinite}
+@keyframes vivo{from{opacity:.9;transform:scale(.96)}to{opacity:0;transform:scale(1.16)}}
 .redondo.novo::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#e2604f;border:1px solid #000}
 
 /* ---------- dock ---------- */
 #dock{position:absolute;bottom:calc(var(--b) + 8px);left:50%;transform:translateX(-50%);display:flex;gap:8px;width:max-content}
+
+/* ---------- minimapa ---------- */
+#mini{position:absolute;left:calc(var(--l) + 8px);top:calc(var(--t) + 56px);width:124px;height:124px;border-radius:13px;pointer-events:auto;touch-action:none;opacity:.84;transition:opacity .2s,box-shadow .2s}
+#mini canvas{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:10px;display:block}
+#mini div{position:absolute;right:4px;bottom:4px;display:flex;gap:3px}
+#hud #mini button{width:28px;height:28px;border-radius:8px;font:700 17px/1 system-ui;opacity:.9}
+#hud #mini.voando{opacity:1;transform:scale(1.06)!important;border-color:var(--ouro);box-shadow:0 0 0 1px var(--ouro),0 16px 30px rgba(0,0,0,.6)}
+#mini.pousa{transition:left .2s cubic-bezier(.2,1.5,.5,1),top .2s cubic-bezier(.2,1.5,.5,1),opacity .2s,box-shadow .2s}
 
 /* ---------- direcional ---------- */
 #zona{position:absolute;left:0;bottom:0;width:50%;height:56%;pointer-events:auto;touch-action:none}
@@ -203,8 +213,38 @@
 .escolha{justify-content:center}
 #hud .escolha .at{width:56px;height:56px}
 
+/* ---------- automacao ---------- */
+#hud .mestre{display:flex;align-items:center;gap:13px;flex:none;width:100%;min-height:62px;padding:8px 14px;border-radius:12px;text-align:left;font-size:17px;font-weight:700;background:linear-gradient(180deg,#2d4388,#16214b);border:1px solid var(--ouro2)}
+#hud .mestre.on{background:linear-gradient(180deg,#f0c469,#b97c2b);border-color:#ffe3a3;color:#241703}
+.mestre svg{width:32px;height:32px}
+.mestre small{display:block;font-size:12.5px;font-weight:500;opacity:.8}
+.regra{display:flex;align-items:center;gap:8px;min-height:58px;padding:0 9px 0 4px;border-radius:11px;margin-bottom:5px;background:rgba(11,17,41,.75);border:1px solid #2a3970}
+.regra.on{border-color:#6f8be0;background:linear-gradient(90deg,rgba(52,78,164,.55),rgba(20,30,70,.6))}
+#hud .regra .abre{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:11px;text-align:left;font-size:14.5px;font-weight:600}
+.regra small{display:block;font-size:12px;font-weight:500;color:var(--fraco);margin-top:2px}
+.regra:not(.on) .fig{opacity:.55}
+.fig[data-k]{position:relative;width:44px;height:44px;overflow:hidden}
+.fig[data-k] svg{width:24px;height:24px}
+.fig[data-k] em{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.68) var(--p,0%),transparent 0)}
+.fig.acabou .qt{color:#ff9d8c;font-size:9px;right:0;left:0;text-align:center}
+.fig .mag{background-repeat:no-repeat;width:38px;height:38px;border-radius:6px}
+#hud .escolhida{background:rgba(11,17,41,.75);border:1px solid var(--ouro2);margin-bottom:6px}
+#hud .escolhida em{color:var(--ouro);padding-right:8px;font-size:13px}
+.ajuste{padding:10px 2px;border-bottom:1px solid rgba(96,122,200,.25)}
+.ajuste>span{display:block;margin-bottom:8px}
+.ajuste .opcs{flex-wrap:wrap}
+#hud .ajuste .opcs button{flex:1;height:38px;white-space:nowrap}
+.regua{display:grid;grid-template-columns:1fr auto}
+.regua b{color:var(--ouro);font-size:15px}
+.regua input{grid-column:1/3;width:100%;height:32px;margin:0;accent-color:#f0c469}
+
+/* ---------- loot ---------- */
+#hud .prod.marcada{border-color:var(--ouro2)}
+#hud .prod.marcada b{color:var(--ouro)}
+#hud .modo{border:0;padding:8px 0}
+
 /* ---------- mostrar e esconder ---------- */
-#hud.limpo :is(#dock,.painel:not(#folha,.tela),#avisos){display:none!important}
+#hud.limpo :is(#dock,#mini,.painel:not(#folha,.tela),#avisos){display:none!important}
 #hud.nada>:not(#toque,#zona,#olho,.tela,#folha,#fundo,#dica,#morte){display:none!important}
 #hud:is(.nada,.limpo) #olho{opacity:.6}
 #hud.canhoto #zona{left:auto;right:0}
@@ -213,13 +253,19 @@
 #hud.g{--cel:58px}
 
 /* arrumar a tela */
-#hud.arrumar :is(#topo,#olho,#dock,#atalhos){pointer-events:auto;touch-action:none;outline:2px dashed var(--ouro);outline-offset:4px;border-radius:10px;opacity:1}
+#hud.arrumar :is(#topo,#olho,#dock,#atalhos,#mini){pointer-events:auto;touch-action:none;outline:2px dashed var(--ouro);outline-offset:4px;border-radius:10px;opacity:1}
 #hud.arrumar #toque{background:rgba(0,0,0,.45)}
 #hud.arrumar :is(#zona,#avisos,#alvo,.painel){display:none!important}
 #barra{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:max-content;max-width:92vw;padding:12px;border-radius:13px;display:grid;grid-template-columns:1fr 1fr;gap:9px;pointer-events:auto;text-align:center}
 #barra p{grid-column:1/3;margin:0 4px 2px;font-size:14px}
 #hud #barra button{height:42px;border-radius:9px;font-weight:600}
 #hud #barra .ligado{color:var(--ouro);border-color:var(--ouro)}
+
+/* O alvo sai de baixo do minimapa */
+@media (orientation:portrait){#hud:is(.miniEsq,.miniDir) #alvo{left:calc(50% + 68px);min-width:130px;max-width:calc(100vw - 156px)}
+ #hud.miniDir #alvo{left:calc(50% - 68px)}
+ #hud:is(.miniEsq,.miniDir) #dica{top:calc(var(--t) + 190px)}}
+@media (max-width:374px){#dock{gap:4px}}
 
 /* posicao inicial dos paineis */
 #p-equip{left:calc(var(--l) + 5px);top:calc(var(--t) + 56px)}
@@ -236,7 +282,7 @@
  #zona{width:46%;height:74%}
  #topo{left:50%;right:auto;transform:translateX(-50%);width:min(41vw,440px)}
  #dock{flex-direction:column;top:calc(var(--t) + 56px);bottom:auto;left:auto;right:calc(var(--r) + 8px);transform:none;gap:5px}
- #hud #dock .redondo{width:44px;height:42px}
+ #hud #dock .redondo{width:44px;height:min(42px,calc((100vh - var(--t) - var(--b) - 64px)/7 - 5px))}
  #atalhos{bottom:calc(var(--b) + 12px);right:calc(var(--r) + 62px)}
  .mala{right:calc(var(--r) + 58px);top:calc(var(--t) + 6px)}
  #hud .malas{max-height:calc(3.5*var(--v) + 22px)}
