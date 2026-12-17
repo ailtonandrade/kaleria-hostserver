@@ -44,6 +44,10 @@ O repositório tem só o código deste projeto. O resto vem dos projetos origina
 
 Ao abrir, o jogo consulta a última Release. Se a versão for maior, mostra o botão de atualizar e, com um clique, baixa o pacote, confere o SHA-256 informado pelo GitHub e instala. Se a versão mexer no Canary, no OTClient ou no mapa, o pacote não basta: cada pessoa precisa do instalador completo.
 
+## Site
+
+A página fica em `docs/`. O link do botão de baixar, a versão e o tamanho ficam em `docs/config.js`; sem link, o botão mostra "Em breve". O fundo e as texturas saem de `ferramentas/arte_site.py`.
+
 ## Textos e idiomas
 
 O código fica em português. A tradução para o inglês fica em `ferramentas/textos.py`, que gera `hostserver_en.otui` e `textos.lua`. Depois de mudar um texto ou um botão, rode `python ferramentas/gerar_arte.py`. Os outros idiomas do cliente usam o inglês nas nossas telas.

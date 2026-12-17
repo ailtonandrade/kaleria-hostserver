@@ -43,3 +43,5 @@
 __pycache__/
 /cliente/mods/.gitignore
 /cliente/mods/README.txt
+!/docs/
+!/docs/**

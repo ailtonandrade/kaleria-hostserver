@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaleria HostServer</title>
+<meta name="description" content="Crie seu próprio mundo de Tibia no seu PC. Jogue sozinho, sem internet, ou com quem está na mesma rede, no PC ou no celular.">
+<meta property="og:title" content="Kaleria HostServer">
+<meta property="og:description" content="Crie seu próprio mundo de Tibia no seu PC e jogue offline ou com quem está na mesma rede.">
+<meta property="og:image" content="https://ailtonandrade.github.io/kaleria-hostserver/img/capa.jpg">
+<link rel="icon" href="img/icone.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&display=swap">
+<style>
+:root{color-scheme:light;--tinta:#4a2506;--titulo:"Uncial Antiqua","Palatino Linotype",Palatino,Georgia,serif;--texto:Verdana,"DejaVu Sans",Geneva,sans-serif;--letra:#f3dfb0;--linha:#5f4d2a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#060b1c;color:var(--tinta);font:14px/1.6 var(--texto);overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:#060b1c url(img/fundo.svg) center top/cover no-repeat}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+p+p{margin-top:12px}
+a{color:#0a4a9c}
+:focus-visible{outline:3px solid #ffd56b;outline-offset:2px}
+button{font:inherit;cursor:pointer}
+.site{max-width:1240px;margin:auto;padding:22px 14px 40px;display:grid;grid-template-columns:186px minmax(0,1fr) 206px;grid-template-areas:"lado meio direita";gap:20px;align-items:start}
+.lado{grid-area:lado;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.meio{grid-area:meio;display:grid;gap:20px;padding-top:128px}
+.direita{grid-area:direita;display:grid;gap:20px;padding-top:128px}
+.logo{width:236px;max-width:none;margin:0 0 4px -25px;filter:drop-shadow(0 4px 8px #000a)}
+
+/* Moldura de ferro com rebites nos cantos */
+.ferro{position:relative;border:1px solid #0b0d12;background:linear-gradient(135deg,#9aa1ad,#4b515d 22%,#2b2f38 50%,#555c69 78%,#868d99);padding:5px;box-shadow:0 8px 18px #0009,inset 0 0 0 1px #c9ced633}
+.ferro::before,.ferro::after{content:"";position:absolute;left:-4px;right:-4px;height:11px;pointer-events:none;background:radial-gradient(circle at 4px 4px,#e4e8ee,#7d8592 45%,#14171d 50%,#0000 56%) left/11px 11px no-repeat,radial-gradient(circle at 4px 4px,#e4e8ee,#7d8592 45%,#14171d 50%,#0000 56%) right/11px 11px no-repeat}
+.ferro::before{top:-4px}.ferro::after{bottom:-4px}
+.ferro>h2{font:400 21px/1 var(--titulo);color:var(--letra);text-shadow:0 2px 2px #000;padding:8px 12px 9px;background:linear-gradient(#28521f,#173812 60%,#0f280c);border:1px solid #0a1a07;border-bottom:0;box-shadow:inset 0 1px #5c8a4a}
+.papel{background:#f1e0c2 url(img/pergaminho.webp);border:1px solid #2a1503;box-shadow:inset 0 0 0 3px #f7ecd6,inset 0 0 0 4px #7a5426;padding:16px 18px}
+.direita h2,.lado h2{font-size:17px;text-align:center;padding:7px 6px 8px}
+.direita .roxo h2{background:linear-gradient(#7a2a5c,#4f1439);border-color:#260619;box-shadow:inset 0 1px #b25e93}
+.direita .mar h2{background:linear-gradient(#1f6285,#0f3a54);border-color:#061a27;box-shadow:inset 0 1px #5b9fc0}
+.direita .papel{padding:14px 12px;text-align:center;font-size:13px}
+
+.azul{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:6px 10px;border:2px solid #c9a44c;outline:1px solid #07102c;background:linear-gradient(#3b74f2,#1443c9 48%,#0b2fa4 52%,#1a4fd8);color:#ffe36e;font:700 17px/1.2 var(--texto);text-shadow:0 2px 1px #00104a;text-decoration:none;text-align:center;box-shadow:inset 0 1px #9dbcff}
+.azul:hover{filter:brightness(1.15)}
+.azul:focus-visible{outline:3px solid #ffd56b}
+a.azul:not([href]){background:linear-gradient(#59627a,#363d51);border-color:#8b8f9b;color:#e4e7ee;text-shadow:0 1px 1px #000;filter:none;cursor:default}
+.nota{font-size:12px;line-height:1.45;margin-top:8px}
+.botoes{background:#141a2b url(img/pedra.webp);border:1px solid #07090f;padding:12px 9px;text-align:center}
+.botoes .nota{color:#d8def0}
+
+.menu{list-style:none;display:grid;gap:2px;background:#0a0d16;border:1px solid #07090f}
+.menu a{display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 10px;background:#222e4e url(img/pedra.webp);color:var(--letra);font:400 16px/1.1 var(--titulo);text-decoration:none;text-shadow:0 2px 2px #000;box-shadow:inset 0 1px #63709a66,inset 0 -1px #0008}
+.menu a::before{content:"";flex:none;width:8px;height:8px;background:#d9a441;border:1px solid #2a1503;transform:rotate(45deg)}
+.menu a:hover{background-image:none;background-color:#12463f;color:#fff}
+.lingua{display:flex;gap:2px;background:#0a0d16;border:1px solid #07090f}
+.lingua button{flex:1;min-height:44px;border:0;padding:0 4px;background:#222e4e url(img/pedra.webp);color:#d8def0;font-size:13px}
+.lingua [aria-pressed=true]{background:#12463f;color:#fff;font-weight:700}
+
+.faixa{display:flex;flex-wrap:wrap;gap:4px 26px;background:linear-gradient(#7c1318,#560b0f 55%,#3f070a);border:1px solid #210305;box-shadow:inset 0 1px #b54a4a;color:#fff3da;padding:9px 14px;font-size:13px}
+.faixa b{color:#ffd56b}
+.novas{display:grid;gap:1px}
+.novas details{background:#d9c19a}
+.novas details:nth-child(odd){background:#f3e4c8}
+.novas summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:36px;padding:6px 9px}
+.novas summary::-webkit-details-marker{display:none}
+.novas summary span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.novas details[open] summary span{white-space:normal}
+.novas summary::after{content:"+";flex:none;width:18px;height:18px;background:#123b13;border:1px solid #061806;color:#8ff07a;font:700 14px/15px var(--texto);text-align:center}
+.novas details[open] summary::after{content:"–"}
+.novas details p{padding:2px 12px 12px}
+.barra{font:700 15px/1.35 var(--texto);color:#fff;background:linear-gradient(#7c1318,#4a090d);border:1px solid #210305;box-shadow:inset 0 1px #b54a4a;padding:9px 12px;margin:0 0 14px;text-shadow:0 1px 1px #000}
+.letra::first-letter{font:400 46px/.8 var(--titulo);color:#8f1216;float:left;padding:5px 7px 0 0}
+.abre{display:grid;gap:18px}
+.abre h1{font:400 clamp(25px,3vw,34px)/1.15 var(--titulo);color:#7a1014;text-wrap:balance}
+.foto{border:1px solid #2a1503;box-shadow:0 0 0 3px #b98a3f,0 0 0 4px #2a1503,0 5px 12px #0006}
+.cena{position:relative;padding:4px}
+.cena .fone{position:absolute;right:4px;bottom:4px;width:24%}
+.passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;list-style:none;counter-reset:n}
+.passos li{counter-increment:n}
+.passos h3{font:400 19px/1.2 var(--titulo);color:#7a1014;margin-bottom:6px}
+.passos h3::before{content:counter(n);display:inline-grid;place-items:center;width:32px;height:32px;margin-right:9px;border-radius:50%;background:#173812;border:2px solid #b98a3f;color:var(--letra);font-size:17px}
+.lado-a-lado{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:center}
+.lado-a-lado .fone{width:min(220px,80%);margin:4px auto}
+.lado-a-lado+.barra{margin-top:24px}
+table{width:100%;border-collapse:collapse}
+td{border:1px solid #b08a52;padding:9px 11px;vertical-align:top}
+tr:nth-child(odd){background:#d9c19a}tr:nth-child(even){background:#f3e4c8}
+td:first-child{font-weight:700;width:34%}
+.qr{width:150px;margin:12px auto;border:1px solid #2a1503;image-rendering:pixelated}
+.cafe .azul{font-size:14px}
+.aviso{min-height:1.4em;font-size:12px;overflow-wrap:anywhere;margin-top:8px}
+footer{max-width:820px;margin:0 auto;padding:0 18px 40px;color:#d3dcf5;font-size:12px;text-align:center}
+footer a{color:#ffd56b}
+footer p+p{margin-top:6px}
+@media(max-width:1290px){.logo{width:206px;margin-left:-10px}}
+@media(max-width:1000px){
+ .site{grid-template-columns:186px minmax(0,1fr);grid-template-areas:"lado meio" "direita direita"}
+ .direita{padding:0;grid-template-columns:1fr 1fr;align-items:start}
+}
+@media(max-width:680px){
+ body{font-size:15px}
+ .site{grid-template-columns:minmax(0,1fr);grid-template-areas:"lado" "meio" "direita";padding:14px 12px 30px;gap:18px}
+ .meio{padding:0}
+ .logo{margin:0 auto 2px;width:270px}
+ .menu{grid-template-columns:1fr 1fr}
+ .passos,.lado-a-lado,.direita{grid-template-columns:minmax(0,1fr)}
+ .papel{padding:14px 13px}
+ .qr{width:210px}
+}
+</style>
+</head>
+<body>
+<div class="site">
+<header class="lado">
+ <img class="logo" src="img/logo.webp" width="533" height="190" alt="Kaleria HostServer">
+ <div class="ferro"><div class="botoes"><a class="azul baixar"></a><p class="nota"></p></div></div>
+ <nav class="ferro"><ul class="menu">
+  <li><a href="#novidades" data-en="News">Novidades</a></li>
+  <li><a href="#jogo" data-en="The game">O jogo</a></li>
+  <li><a href="#jogar" data-en="How to play">Como jogar</a></li>
+  <li><a href="#amigos" data-en="Friends">Amigos</a></li>
+  <li><a href="#regras" data-en="Rules">Regras</a></li>
+  <li><a href="#duvidas" data-en="Questions">Dúvidas</a></li>
+ </ul></nav>
+ <div class="ferro"><div class="lingua"><button type="button" id="pt" lang="pt-BR">Português</button><button type="button" id="en" lang="en">English</button></div></div>
+</header>
+<main class="meio">
+ <div class="ferro"><div class="faixa"><span data-en="Offline or on your own network">Offline ou na sua própria rede</span><span data-en="PC and phone">PC e celular</span><b data-en="Free">Grátis</b></div></div>
+ <section class="ferro" id="novidades"><h2 data-en="News">Novidades</h2><div class="papel"><div class="novas">
+   <details><summary><span data-en="Dec 17 2026 - Version 0.5.6: Your world opens to your network as you enter it, and skills stay in English.">17/12/2026 - Versão 0.5.6: O mundo já abre para a sua rede quando você entra, e as skills ficaram em inglês.</span></summary><p data-en="Phone and browser access turn on by themselves, with the last password you set. Without a password, anyone on the same Wi-Fi can join. The GM /addskill command was also fixed.">O celular e o navegador ligam sozinhos, com a última senha usada. Sem senha, quem estiver no mesmo Wi-Fi pode entrar. O /addskill do GM também foi corrigido.</p></details>
+   <details><summary><span data-en="Dec 17 2026 - Version 0.5.5: The window no longer opens with its title bar off the screen.">17/12/2026 - Versão 0.5.5: A janela não abre mais com a barra de título fora da tela.</span></summary><p data-en="When that happened, you couldn't drag the window. Now it opens in the center instead.">Quando isso acontecia, não dava para arrastar a janela. Agora, nesses casos, ela abre no centro.</p></details>
+   <details><summary><span data-en="Dec 17 2026 - Version 0.5.4: Bigger map on PC, infinite soul and a cavebot button.">17/12/2026 - Versão 0.5.4: Mapa maior no PC, soul infinito e botão do cavebot.</span></summary><p data-en="The browser now keeps your hotkeys and window layout. On phones, every spell of your vocation can become a hotkey.">O navegador passou a guardar hotkeys e posição das janelas. No celular, todas as magias da classe podem virar atalho.</p></details>
+   <details><summary><span data-en="Dec 17 2026 - Version 0.5.3: You can now choose male or female when creating a character.">17/12/2026 - Versão 0.5.3: Agora dá para escolher masculino ou feminino ao criar o personagem.</span></summary><p data-en="On PC and phone. The menu under the Store also no longer takes clicks while closed.">Vale no PC e no celular. O menu embaixo do Store também não aceita mais clique quando está fechado.</p></details>
+   <details><summary><span data-en="Dec 17 2026 - Version 0.5.2: Play without a network, and an easier way to invite friends.">17/12/2026 - Versão 0.5.2: Jogar sem rede e um jeito mais simples de chamar amigos.</span></summary><p data-en="The owner connects directly to their own PC. People on the same network just pick the world from the list.">O dono se liga direto no próprio PC. Quem está na mesma rede só escolhe o mundo na lista.</p></details>
+ </div></div></section>
+ <section class="ferro" id="jogo"><h2 data-en="The game">O jogo</h2><div class="papel abre">
+  <h1 data-en="Your own Tibia world, on your PC">Seu próprio mundo de Tibia, no seu PC</h1>
+  <p class=letra data-en="Create a world, choose the rules and play. Alone and offline, or with people on the same network, on PC or phone. The world is yours and stays saved on your computer.">Crie um mundo, escolha as regras e jogue. Sozinho e sem internet, ou com quem está na mesma rede, no PC ou no celular. O mundo é seu e fica salvo no seu computador.</p>
+  <div class="cena"><img class="foto" src="img/pc.webp" width="1200" height="800" alt="O jogo aberto no PC" data-en-alt="The game running on a PC"><img class="foto fone" src="img/celular.webp" width="780" height="1350" alt="O mesmo mundo no celular" data-en-alt="The same world on a phone"></div>
+ </div></section>
+ <section class="ferro" id="jogar"><h2 data-en="How to play">Como jogar</h2><div class="papel"><ol class="passos" style="margin:0;padding:0">
+  <li><h3 data-en="Install">Instale</h3><p data-en="One setup file. The server, the database and the game come ready to use.">É um setup só. Servidor, banco de dados e jogo já vêm prontos.</p></li>
+  <li><h3 data-en="Create a world">Crie o mundo</h3><p data-en="Name it and set the XP, loot and skill rates you want.">Dê um nome e escolha o XP, o loot e o skill que quiser.</p></li>
+  <li><h3 data-en="Play">Jogue</h3><p data-en="Create a character and go in. Everything is saved on your PC.">Crie o personagem e entre. Tudo fica salvo no seu PC.</p></li>
+ </ol></div></section>
+ <section class="ferro" id="amigos"><h2 data-en="Friends and phone">Amigos e celular</h2><div class="papel">
+  <h3 class=barra data-en="Bring the people at home">Chame quem está em casa</h3>
+  <div class="lado-a-lado"><div><p class=letra data-en="Whoever is on the same network sees your world on the list and joins. You set the password and the player limit.">Quem está na mesma rede vê seu mundo na lista e entra. Você escolhe a senha e o limite de jogadores.</p><p data-en="Each person can take a copy of their character to someone else's world.">Cada um pode levar uma cópia do personagem para o mundo do outro.</p></div>
+  <img class="foto" src="img/personagem.webp" width="1020" height="644" loading="lazy" alt="Tela de criar personagem" data-en-alt="Character creation screen"></div>
+  <h3 class=barra data-en="On your phone, with nothing to install">No celular, sem instalar nada</h3>
+  <div class="lado-a-lado"><div><p class=letra data-en="With the world open on the PC, point the phone camera at the QR code. The game opens in the browser, with touch controls.">Com o mundo aberto no PC, aponte a câmera do celular para o QR code. O jogo abre no navegador, com controles de toque.</p><p data-en="The phone must be on the same Wi-Fi as the PC.">O celular precisa estar no mesmo Wi-Fi do PC.</p></div>
+  <img class="foto fone" src="img/celular.webp" width="780" height="1350" loading="lazy" alt="Controles de toque no celular" data-en-alt="Touch controls on a phone"></div>
+ </div></section>
+ <section class="ferro" id="regras"><h2 data-en="World rules">Regras do mundo</h2><div class="papel"><table>
+    <tr><td data-en="XP, loot and skill">XP, loot e skill</td><td data-en="From 1 to 999 times, each on its own">De 1 até 999 vezes, cada um do seu jeito</td></tr>
+    <tr><td data-en="Health and mana">Vida e mana</td><td data-en="Regeneration up to 99 times faster">Regeneração até 99 vezes mais rápida</td></tr>
+    <tr><td data-en="Attack">Ataque</td><td data-en="Attack speed up to 5 times">Velocidade de ataque até 5 vezes</td></tr>
+    <tr><td data-en="Infinite">Infinitos</td><td data-en="Ammo, runes, potions and soul, if you want">Munição, runas, poções e soul, se você quiser</td></tr>
+    <tr><td data-en="GM">GM</td><td data-en="The world owner gets a GM character with commands">O dono do mundo ganha um personagem GM, com comandos</td></tr>
+    <tr><td data-en="Premium">Premium</td><td data-en="Free, forever, for every character">Grátis e para sempre, em todo personagem</td></tr>
+ </table></div></section>
+ <section class="ferro" id="duvidas"><h2 data-en="Questions">Dúvidas</h2><div class="papel"><div class="novas">
+   <details><summary><span data-en="Can I play with someone in another house?">Dá para jogar com alguém de outra casa?</span></summary><p data-en="No. The world only works on your PC and your local network. It isn't exposed to the internet.">Não. O mundo funciona só no seu PC e na sua rede. Ele não fica aberto na internet.</p></details>
+   <details><summary><span data-en="What does my PC need?">O que meu PC precisa ter?</span></summary><p data-en="64-bit Windows 10 or 11 and about 1 GB of free space. We recommend 8 GB of memory, because the server and the game run together.">Windows 10 ou 11 de 64 bits e cerca de 1 GB livre. Recomendamos 8 GB de memória, porque o servidor e o jogo rodam juntos.</p></details>
+   <details><summary><span data-en="Why might Windows show a warning?">Por que o Windows pode mostrar um aviso?</span></summary><p data-en="The setup doesn't have a paid digital signature, so Windows doesn't recognize the publisher. Only use the file you got from this page.">O setup não tem assinatura digital paga, então o Windows não reconhece quem publicou. Use só o arquivo baixado por esta página.</p></details>
+   <details><summary><span data-en="Do I lose my world when I update?">Perco meu mundo quando atualizo?</span></summary><p data-en="No. Worlds and characters stay on your PC. The game tells you when there's a new version.">Não. Mundos e personagens continuam no seu PC. O jogo avisa quando sai versão nova.</p></details>
+   <details><summary><span data-en="Does it cost anything?">Custa alguma coisa?</span></summary><p data-en="No. It's a free fan project.">Não. É um projeto de fã, gratuito.</p></details>
+ </div></div></section>
+</main>
+<aside class="direita">
+ <section class="ferro roxo cafe" id="cafe"><h2 data-en="Dev coffee">Café pro dev</h2><div class="papel">
+  <p data-en="Donate a coffee for this older dev! Kaleria is free.">O Kaleria é grátis. Se está se divertindo, pague um café para quem fez!</p>
+  <img class="qr" src="img/pix.png" width="424" height="424" alt="QR code do Pix" data-en-alt="Pix QR code">
+  <button type="button" class="azul" id="copiar" data-pix="00020126360014br.gov.bcb.pix0114+55139821719045204000053039865802BR5918KALERIA HOSTSERVER6006BRASIL62070503***63041423"></button>
+  <p class="aviso" role="status"></p>
+  <p class=nota data-en="Pix works only with Brazilian banks. You choose the amount.">Aponte a câmera do app do banco. O valor é você quem escolhe.</p>
+ </div></section>
+ <section class="ferro mar"><h2 data-en="Your PC">Seu PC</h2><div class="papel">
+  <p data-en="Windows 10 or 11, 64-bit">Windows 10 ou 11, 64 bits</p><p data-en="8 GB of memory, recommended">8 GB de memória, recomendado</p><p data-en="1 GB of free disk space">1 GB livre no disco</p>
+ </div></section>
+</aside>
+</div>
+<footer>
+ <p data-en="Fan project, not affiliated with CipSoft. This is not the official Tibia website. Tibia, its graphics and its name belong to CipSoft GmbH.">Projeto de fã, sem ligação com a CipSoft. Este não é o site oficial do Tibia. Tibia, seus gráficos e sua marca pertencem à CipSoft GmbH.</p>
+ <p><span data-en="Built with">Feito com</span> <a href="https://github.com/opentibiabr/canary">Canary</a> <span data-en="and">e</span> <a href="https://github.com/opentibiabr/otclient">OTClient</a>. <a href="https://github.com/ailtonandrade/kaleria-hostserver" data-en="Source code">Código do projeto</a></p>
+</footer>
+<script src="config.js"></script>
+<script>
+{
+  const site = window.SITE || {}, link = /^https:\/\/\S+$/.test((site.download || '').trim()) ? site.download.trim() : '';
+  const textos = [...document.querySelectorAll('[data-en]')].map(e => [e, e.textContent, e.dataset.en]);
+  const fotos = [...document.querySelectorAll('[data-en-alt]')].map(e => [e, e.alt, e.dataset.enAlt]);
+  const mudar = en => {
+    document.documentElement.lang = en ? 'en' : 'pt-BR';
+    for (const [e, a, b] of textos) e.textContent = en ? b : a;
+    for (const [e, a, b] of fotos) e.alt = en ? b : a;
+    for (const b of document.querySelectorAll('a.baixar')) {
+      b.textContent = link ? (en ? 'Download' : 'Baixar') : (en ? 'Coming soon' : 'Em breve');
+      if (link) b.href = link;
+    }
+    const extra = [site.versao && (en ? 'Version ' : 'Versão ') + site.versao, site.tamanho, en ? 'Windows 10 or 11, 64-bit' : 'Windows 10 ou 11, 64 bits'];
+    for (const n of document.querySelectorAll('.botoes .nota')) n.textContent = extra.filter(Boolean).join(' · ');
+    copiar.textContent = en ? 'Copy Pix code' : 'Copiar código Pix';
+    document.querySelector('.aviso').textContent = '';
+    pt.setAttribute('aria-pressed', !en); window.en.setAttribute('aria-pressed', en);
+  };
+  const guardar = v => { try { localStorage.idioma = v } catch {} };
+  let salvo; try { salvo = localStorage.idioma } catch {}
+  pt.onclick = () => { mudar(false); guardar('pt') };
+  window.en.onclick = () => { mudar(true); guardar('en') };
+  copiar.onclick = async () => {
+    const aviso = document.querySelector('.aviso'), en = document.documentElement.lang === 'en';
+    try {
+      await navigator.clipboard.writeText(copiar.dataset.pix);
+      aviso.textContent = en ? 'Copied! Paste it in your bank app.' : 'Copiado! Agora é só colar no app do banco. Valeu!';
+    } catch { aviso.textContent = copiar.dataset.pix }  // sem permissao: mostra para copiar na mao
+  };
+  mudar((salvo || navigator.language || 'pt').slice(0, 2) !== 'pt');
+}
+</script>
+</body>
+</html>
