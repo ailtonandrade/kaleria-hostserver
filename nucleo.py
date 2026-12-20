@@ -1196,6 +1196,15 @@ def _baixar_graficos(destino, conta):
     os.rename(novo, destino)
 
 
+def _anotar_falha(texto):
+    """Guarda o motivo tecnico em baixar.log, na pasta do jogo: a mensagem na tela e sempre a mesma."""
+    try:
+        with open(os.path.join(RAIZ, "baixar.log"), "a", encoding="utf-8") as s:
+            s.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {VERSAO} {texto}\n")
+    except OSError:
+        pass
+
+
 def baixar_arquivos(avisar, desistiu=lambda: False):
     raiz, trava = raiz_curta(), threading.Lock()
     mapa, graficos = _onde_mapa(raiz), _onde_graficos(raiz)
@@ -1212,7 +1221,10 @@ def baixar_arquivos(avisar, desistiu=lambda: False):
                 feito[i] += n
                 p = sum(feito) * 100 // sum(t for _, _, t in fazer)
                 avisar(f"Baixando o mapa e os gráficos: {max(0, min(99, p))}%.\nSó na primeira vez.")
-        for vez in range(4):
+        # A verificacao do certificado do GitHub as vezes falha por alguns minutos e depois volta sozinha
+        # (CERTIFICATE_VERIFY_FAILED): cerca de 2 minutos de novas tentativas antes de desistir
+        esperas = (2, 5, 10, 20, 30, 45)
+        for vez in range(len(esperas) + 1):
             feito[i] = 0
             try:
                 return f(destino, conta)
@@ -1220,8 +1232,13 @@ def baixar_arquivos(avisar, desistiu=lambda: False):
                 return falhas.append("")
             except (OSError, http.client.HTTPException, zlib.error, struct.error, ValueError) as e:
                 erro = e
-                if vez < 3:
-                    time.sleep(2 + vez * 3)
+                _anotar_falha(f"{f.__name__}, tentativa {vez + 1}: {type(e).__name__}: {e}")
+                if vez < len(esperas):
+                    fim = time.time() + esperas[vez]
+                    while time.time() < fim:
+                        if desistiu():
+                            return falhas.append("")
+                        time.sleep(0.5)
         falhas.append(str(erro))
     ts = [threading.Thread(target=um, args=(i, f, d)) for i, (f, d, _) in enumerate(fazer)]
     for t in ts:

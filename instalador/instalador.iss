@@ -129,6 +129,7 @@ Type: filesandordirs; Name: "{app}\cliente\data\celular"
 Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\atualizacao"
 Type: files; Name: "{app}\cliente\otclient.log"
+Type: files; Name: "{app}\baixar.log"
 ; mundos, personagens e jogador.json ficam de proposito: sao o jogo salvo da pessoa
 
 [Code]
